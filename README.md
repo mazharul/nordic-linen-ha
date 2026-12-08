@@ -1,5 +1,9 @@
 # Nordic Linen for Home Assistant
 
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/mazharul/nordic-linen-ha)](https://github.com/mazharul/nordic-linen-ha/releases)
+
 A warm, tactile **Day & Night Home Assistant theme**, **modular 11-view wall-tablet dashboard** with state-driven animated SVG icons, **hardware-agnostic solar & battery adapters**, and **one-click Home Assistant Automation Blueprints**.
 
 Everything is cleanly decoupled so you can adopt **just the theme**, **just a single automation blueprint**, **just a few dashboard views**, or the **complete tablet experience**.
