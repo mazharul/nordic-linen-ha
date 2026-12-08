@@ -1,0 +1,1439 @@
+title: Vacuum
+path: vacuum
+icon: mdi:robot-vacuum
+panel: true
+cards:
+  # ── Level 1: Outer Vertical Wrapper (Responsive Mobile + Tablet) ──
+  - type: vertical-stack
+    card_mod:
+      style: |
+        @import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700;800&display=swap');
+        :host {
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          min-height: 100vh !important;
+        }
+        #root {
+          width: 100% !important;
+          max-width: 1240px !important;
+          margin: 0 auto !important;
+          padding: 8px 12px 24px 12px !important;
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          box-sizing: border-box !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 12px !important;
+          min-height: 100vh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+    cards:
+      # ── Row 1: Top Navigation, Status & 1-Tap Control Bar ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              gap: 8px !important;
+              align-items: center !important;
+              height: auto !important;
+              min-height: 42px !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 auto !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+            #root > hui-card:nth-of-type(3) {
+              flex: 0 0 auto !important;
+            }
+        cards:
+          # [ ← Home ] Pill
+          - type: custom:button-card
+            show_name: true
+            show_icon: true
+            name: "Home"
+            icon: mdi:arrow-left
+            layout: icon_name
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                - cursor: pointer
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: auto auto
+                - column-gap: 8px
+                - align-items: center
+              icon:
+                - width: 16px
+                - color: "var(--primary-text-color, #201E1D)"
+              name:
+                - font-family: "'Figtree', sans-serif"
+                - font-weight: 700
+                - font-size: 13px
+                - color: "var(--primary-text-color, #201E1D)"
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/home
+
+          # Live Vacuum Status Ribbon
+          - type: custom:button-card
+            entity: vacuum.qrevo_l_pro
+            show_name: false
+            show_state: false
+            show_icon: false
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+              grid:
+                - grid-template-areas: '"bar"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                bar:
+                  - width: 100%
+                  - justify-self: stretch
+            custom_fields:
+              bar: |
+                [[[
+                  const vac = entity?.state || 'docked';
+                  const bat = parseInt(states['sensor.qrevo_l_pro_battery']?.state || '100');
+                  const room = states['sensor.qrevo_l_pro_current_room']?.state || 'Home Base';
+                  const waterAlert = states['binary_sensor.qrevo_l_pro_water_shortage']?.state === 'on';
+                  const dirtyAlert = states['binary_sensor.qrevo_l_pro_dock_dirty_water_box']?.state === 'on';
+                  const isDrying = states['binary_sensor.qrevo_l_pro_dock_mop_drying']?.state === 'on';
+                  const isCleaning = ['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(vac);
+                  const isPaused = vac === 'paused';
+                  const isReturning = vac === 'returning';
+
+                  const now = new Date();
+                  const timeStr = now.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+                  let statusBg = 'rgba(16,185,129,0.12)';
+                  let statusColor = '#059669';
+                  let statusText = `Docked · ${bat}%`;
+                  let statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>`;
+
+                  if (waterAlert) {
+                    statusBg = 'rgba(220,38,38,0.14)';
+                    statusColor = '#DC2626';
+                    statusText = `Water Shortage · Refill Tank`;
+                    statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+                  } else if (dirtyAlert) {
+                    statusBg = 'rgba(220,38,38,0.14)';
+                    statusColor = '#DC2626';
+                    statusText = `Dirty Tank Full · Empty`;
+                    statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+                  } else if (isCleaning) {
+                    statusBg = 'rgba(2,132,199,0.14)';
+                    statusColor = '#0284C7';
+                    statusText = `Cleaning · ${room}`;
+                    statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m14 14 3.5 3.5"/></svg>`;
+                  } else if (isPaused) {
+                    statusBg = 'rgba(217,119,6,0.14)';
+                    statusColor = '#D97706';
+                    statusText = `Paused · ${room}`;
+                    statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>`;
+                  } else if (isReturning) {
+                    statusBg = 'rgba(71,85,105,0.14)';
+                    statusColor = '#475569';
+                    statusText = `Returning to Dock`;
+                    statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
+                  } else if (isDrying) {
+                    statusBg = 'rgba(245,158,11,0.14)';
+                    statusColor = '#D97706';
+                    statusText = `Mop Drying Active`;
+                    statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M12 20v2"/></svg>`;
+                  }
+
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;">
+                      <div style="display:inline-flex;align-items:center;gap:6px;background:${statusBg};color:${statusColor};padding:4px 10px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;">
+                        ${statusIcon}
+                        <span>${statusText}</span>
+                      </div>
+                      <div style="font-family:'Caprasimo',serif;font-size:15px;color:var(--primary-text-color, #201E1D);">
+                        ${timeStr}
+                      </div>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: more-info
+              entity: vacuum.qrevo_l_pro
+
+          # Master 1-Tap Trigger in Top Ribbon
+          - type: custom:button-card
+            entity: vacuum.qrevo_l_pro
+            show_name: true
+            show_icon: true
+            name: >-
+              [[[
+                const st = entity?.state || 'docked';
+                if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'Pause';
+                if (st === 'paused') return 'Resume';
+                return 'Clean All';
+              ]]]
+            icon: >-
+              [[[
+                const st = entity?.state || 'docked';
+                if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'mdi:pause';
+                return 'mdi:play';
+              ]]]
+            layout: icon_name
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: >-
+                    [[[
+                      const st = entity?.state || 'docked';
+                      if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'var(--nl-danger-bg, #FEE2E2)';
+                      return '#10B981';
+                    ]]]
+                - border: >-
+                    [[[
+                      const st = entity?.state || 'docked';
+                      if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return '1px solid rgba(220,38,38,0.3)';
+                      return '1px solid #10B981';
+                    ]]]
+                - box-shadow: "0 2px 6px rgba(16, 185, 129, 0.25)"
+                - cursor: pointer
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: auto auto
+                - column-gap: 6px
+                - align-items: center
+              icon:
+                - width: 15px
+                - color: >-
+                    [[[
+                      const st = entity?.state || 'docked';
+                      if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return '#DC2626';
+                      return '#FFFFFF';
+                    ]]]
+              name:
+                - font-family: "'Figtree', sans-serif"
+                - font-weight: 800
+                - font-size: 12px
+                - text-transform: uppercase
+                - letter-spacing: "0.04em"
+                - color: >-
+                    [[[
+                      const st = entity?.state || 'docked';
+                      if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return '#DC2626';
+                      return '#FFFFFF';
+                    ]]]
+            tap_action:
+              action: call-service
+              service: >-
+                [[[
+                  const st = entity?.state || 'docked';
+                  if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'vacuum.pause';
+                  return 'vacuum.start';
+                ]]]
+              target:
+                entity_id: vacuum.qrevo_l_pro
+
+      # ── Row 2: Responsive Two-Column Layout ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              flex-direction: row !important;
+              gap: 12px !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 1.15 1 0 !important;
+              min-width: 0 !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 0 !important;
+              min-width: 0 !important;
+            }
+            @media (max-width: 900px) {
+              #root {
+                flex-direction: column !important;
+              }
+            }
+        cards:
+          # ── Left Column: Floor Map & Telemetry ──
+          - type: vertical-stack
+            cards:
+              # Floor Switcher & Location Bar
+              - type: horizontal-stack
+                cards:
+                  - type: custom:button-card
+                    entity: input_select.vacuum_map_view
+                    name: Downstairs
+                    icon: mdi:home-floor-g
+                    layout: icon_name
+                    styles:
+                      card:
+                        - border-radius: 9999px
+                        - height: 40px
+                        - padding: "0 16px"
+                        - background: >-
+                            [[[ return (entity?.state || 'Downstairs') === 'Downstairs' ? 'var(--primary-text-color, #201E1D)' : 'var(--nl-surface, #FFFDF9)'; ]]]
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.06)"
+                        - cursor: pointer
+                      grid:
+                        - grid-template-areas: '"i n"'
+                        - grid-template-columns: auto auto
+                        - column-gap: 6px
+                        - align-items: center
+                      icon:
+                        - width: 15px
+                        - color: >-
+                            [[[ return (entity?.state || 'Downstairs') === 'Downstairs' ? 'var(--nl-surface, #FFFDF9)' : 'var(--secondary-text-color, #82796A)'; ]]]
+                      name:
+                        - font-family: "'Figtree', sans-serif"
+                        - font-size: 12px
+                        - font-weight: 700
+                        - color: >-
+                            [[[ return (entity?.state || 'Downstairs') === 'Downstairs' ? 'var(--nl-surface, #FFFDF9)' : 'var(--secondary-text-color, #82796A)'; ]]]
+                    tap_action:
+                      action: call-service
+                      service: input_select.select_option
+                      target:
+                        entity_id: input_select.vacuum_map_view
+                      data:
+                        option: Downstairs
+
+                  - type: custom:button-card
+                    entity: input_select.vacuum_map_view
+                    name: Upstairs
+                    icon: mdi:home-floor-1
+                    layout: icon_name
+                    styles:
+                      card:
+                        - border-radius: 9999px
+                        - height: 40px
+                        - padding: "0 16px"
+                        - background: >-
+                            [[[ return (entity?.state || 'Downstairs') === 'Upstairs' ? 'var(--primary-text-color, #201E1D)' : 'var(--nl-surface, #FFFDF9)'; ]]]
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.06)"
+                        - cursor: pointer
+                      grid:
+                        - grid-template-areas: '"i n"'
+                        - grid-template-columns: auto auto
+                        - column-gap: 6px
+                        - align-items: center
+                      icon:
+                        - width: 15px
+                        - color: >-
+                            [[[ return (entity?.state || 'Downstairs') === 'Upstairs' ? 'var(--nl-surface, #FFFDF9)' : 'var(--secondary-text-color, #82796A)'; ]]]
+                      name:
+                        - font-family: "'Figtree', sans-serif"
+                        - font-size: 12px
+                        - font-weight: 700
+                        - color: >-
+                            [[[ return (entity?.state || 'Downstairs') === 'Upstairs' ? 'var(--nl-surface, #FFFDF9)' : 'var(--secondary-text-color, #82796A)'; ]]]
+                    tap_action:
+                      action: call-service
+                      service: input_select.select_option
+                      target:
+                        entity_id: input_select.vacuum_map_view
+                      data:
+                        option: Upstairs
+
+                  - type: custom:button-card
+                    entity: sensor.qrevo_l_pro_current_room
+                    name: >-
+                      [[[ return states['sensor.qrevo_l_pro_current_room']?.state || 'Home Base'; ]]]
+                    icon: mdi:map-marker
+                    layout: icon_name
+                    styles:
+                      card:
+                        - border-radius: 9999px
+                        - height: 40px
+                        - padding: "0 14px"
+                        - background: "var(--nl-border-subtle, rgba(32, 30, 29, 0.06))"
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                      grid:
+                        - grid-template-areas: '"i n"'
+                        - grid-template-columns: auto auto
+                        - column-gap: 6px
+                        - align-items: center
+                      icon:
+                        - width: 15px
+                        - color: "#D97706"
+                      name:
+                        - font-family: "'Figtree', sans-serif"
+                        - font-size: 12px
+                        - font-weight: 700
+                        - color: "var(--primary-text-color, #201E1D)"
+                    tap_action:
+                      action: none
+
+              # Live Floor Plan Map View
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: input_select.vacuum_map_view
+                    state: "Upstairs"
+                card:
+                  type: picture-entity
+                  entity: image.living_room_qrevo_l_pro_upstairs
+                  show_name: false
+                  show_state: false
+                  camera_view: live
+                  card_mod:
+                    style: |
+                      ha-card {
+                        border-radius: 20px !important;
+                        overflow: hidden !important;
+                        background: #18181B !important;
+                        border: 1px solid var(--nl-border, rgba(32, 30, 29, 0.08)) !important;
+                        box-shadow: 0 2px 8px rgba(28, 25, 23, 0.06) !important;
+                        max-height: 440px !important;
+                        display: flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                      }
+                      ha-card img {
+                        object-fit: contain !important;
+                        max-height: 440px !important;
+                      }
+              - type: conditional
+                conditions:
+                  - condition: not
+                    conditions:
+                      - condition: state
+                        entity: input_select.vacuum_map_view
+                        state: "Upstairs"
+                card:
+                  type: picture-entity
+                  entity: image.qrevo_l_pro_downstairs
+                  show_name: false
+                  show_state: false
+                  camera_view: live
+                  card_mod:
+                    style: |
+                      ha-card {
+                        border-radius: 20px !important;
+                        overflow: hidden !important;
+                        background: #18181B !important;
+                        border: 1px solid var(--nl-border, rgba(32, 30, 29, 0.08)) !important;
+                        box-shadow: 0 2px 8px rgba(28, 25, 23, 0.06) !important;
+                        max-height: 440px !important;
+                        display: flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                      }
+                      ha-card img {
+                        object-fit: contain !important;
+                        max-height: 440px !important;
+                      }
+
+              # Live Cleaning Session Telemetry
+              - type: custom:button-card
+                show_name: false
+                show_state: false
+                show_icon: false
+                styles:
+                  card:
+                    - border-radius: 20px
+                    - padding: "16px 20px"
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - box-shadow: "0 2px 8px rgba(28, 25, 23, 0.04)"
+                  grid:
+                    - grid-template-areas: '"telemetry"'
+                    - grid-template-columns: 1fr
+                custom_fields:
+                  telemetry: |
+                    [[[
+                      const area = states['sensor.qrevo_l_pro_cleaning_area']?.state || '0';
+                      const time = states['sensor.qrevo_l_pro_cleaning_time']?.state || '0';
+                      const totArea = Math.round(parseFloat(states['sensor.qrevo_l_pro_total_cleaning_area']?.state || '3666'));
+                      const totRuns = states['sensor.qrevo_l_pro_total_cleaning_count']?.state || '91';
+
+                      return `
+                        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;">
+                          <div style="display:flex;align-items:center;gap:12px;">
+                            <div style="width:38px;height:38px;border-radius:12px;background:rgba(2,132,199,0.12);display:grid;place-items:center;flex-shrink:0;">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M21 9H3M21 15H3M12 3v18"/></svg>
+                            </div>
+                            <div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Area Cleaned</div>
+                              <div style="font-family:'Caprasimo',serif;font-size:19px;color:var(--primary-text-color, #201E1D);line-height:1.1;">${area} <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">m²</span></div>
+                            </div>
+                          </div>
+
+                          <div style="width:1px;height:32px;background:rgba(32,30,29,0.1);"></div>
+
+                          <div style="display:flex;align-items:center;gap:12px;">
+                            <div style="width:38px;height:38px;border-radius:12px;background:rgba(217,119,6,0.12);display:grid;place-items:center;flex-shrink:0;">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Clean Time</div>
+                              <div style="font-family:'Caprasimo',serif;font-size:19px;color:var(--primary-text-color, #201E1D);line-height:1.1;">${time} <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">min</span></div>
+                            </div>
+                          </div>
+
+                          <div style="width:1px;height:32px;background:rgba(32,30,29,0.1);"></div>
+
+                          <div style="display:flex;align-items:center;gap:12px;">
+                            <div style="width:38px;height:38px;border-radius:12px;background:rgba(16,185,129,0.12);display:grid;place-items:center;flex-shrink:0;">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                            <div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Lifetime</div>
+                              <div style="font-family:'Caprasimo',serif;font-size:19px;color:var(--primary-text-color, #201E1D);line-height:1.1;">${totArea} <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">m² (${totRuns})</span></div>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+          # ── Right Column: Command Center, Dock & Consumables ──
+          - type: vertical-stack
+            cards:
+              # Hero Status & Master Controls
+              - type: vertical-stack
+                card_mod:
+                  style: |
+                    #root {
+                      background: var(--nl-surface, #FFFDF9) !important;
+                      border-radius: 20px !important;
+                      padding: 18px 20px !important;
+                      border: 1px solid var(--nl-border, rgba(32, 30, 29, 0.08)) !important;
+                      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04) !important;
+                      gap: 14px !important;
+                    }
+                cards:
+                  # Robot Status Header
+                  - type: custom:button-card
+                    entity: vacuum.qrevo_l_pro
+                    show_name: false
+                    show_state: false
+                    show_icon: false
+                    styles:
+                      card:
+                        - background: "transparent"
+                        - border: "none"
+                        - box-shadow: "none"
+                        - padding: "0"
+                      grid:
+                        - grid-template-areas: '"head"'
+                        - grid-template-columns: 1fr
+                    custom_fields:
+                      head: |
+                        [[[
+                          const st = entity?.state || 'docked';
+                          const bat = parseInt(states['sensor.qrevo_l_pro_battery']?.state || '100');
+                          const charging = states['binary_sensor.qrevo_l_pro_charging']?.state === 'on';
+
+                          const isCleaning = ['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st);
+                          const isPaused = st === 'paused';
+                          const isReturning = st === 'returning';
+
+                          let stateLabel = 'Docked & Charging';
+                          let stateBadgeColor = '#059669';
+                          let stateBadgeBg = 'rgba(16,185,129,0.12)';
+                          if (isCleaning) {
+                            stateLabel = 'Cleaning Active';
+                            stateBadgeColor = '#0284C7';
+                            stateBadgeBg = 'rgba(2,132,199,0.12)';
+                          } else if (isPaused) {
+                            stateLabel = 'Paused';
+                            stateBadgeColor = '#D97706';
+                            stateBadgeBg = 'rgba(217,119,6,0.12)';
+                          } else if (isReturning) {
+                            stateLabel = 'Returning to Dock';
+                            stateBadgeColor = '#475569';
+                            stateBadgeBg = 'rgba(71,85,105,0.12)';
+                          } else if (!charging) {
+                            stateLabel = 'Docked (Standby)';
+                          }
+
+                          let batColor = bat > 40 ? '#059669' : (bat > 20 ? '#D97706' : '#DC2626');
+
+                          return `
+                            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                              <div style="display:flex;align-items:center;gap:12px;">
+                                <div style="width:44px;height:44px;border-radius:14px;background:var(--nl-border-warm, #EBDDC5);display:grid;place-items:center;flex-shrink:0;">
+                                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="m14 14 3.5 3.5"/></svg>
+                                </div>
+                                <div>
+                                  <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.02em;">Roborock Qrevo L Pro</div>
+                                  <div style="display:inline-flex;align-items:center;gap:5px;background:${stateBadgeBg};color:${stateBadgeColor};padding:2px 8px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;margin-top:2px;">
+                                    <span>●</span>
+                                    <span>${stateLabel}</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <div>
+                                <div style="display:inline-flex;align-items:center;gap:5px;background:var(--nl-border-subtle, rgba(32, 30, 29, 0.06));padding:4px 10px;border-radius:9999px;">
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${batColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+                                  <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:800;color:${batColor};">${bat}%</span>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        ]]]
+
+                  # Primary Master Action Buttons (Real Lovelace Call-Services)
+                  - type: horizontal-stack
+                    cards:
+                      - type: custom:button-card
+                        entity: vacuum.qrevo_l_pro
+                        name: >-
+                          [[[
+                            const st = entity?.state || 'docked';
+                            if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'Pause';
+                            if (st === 'paused') return 'Resume';
+                            return 'Start All';
+                          ]]]
+                        icon: >-
+                          [[[
+                            const st = entity?.state || 'docked';
+                            if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'mdi:pause';
+                            return 'mdi:play';
+                          ]]]
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 42px
+                            - padding: "0 16px"
+                            - background: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'var(--nl-danger-bg, #FEE2E2)';
+                                  return '#10B981';
+                                ]]]
+                            - border: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return '1px solid rgba(220,38,38,0.3)';
+                                  return '1px solid #10B981';
+                                ]]]
+                            - box-shadow: "0 2px 6px rgba(16, 185, 129, 0.25)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 16px
+                            - color: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return '#DC2626';
+                                  return '#FFFFFF';
+                                ]]]
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 800
+                            - font-size: 13px
+                            - color: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return '#DC2626';
+                                  return '#FFFFFF';
+                                ]]]
+                        tap_action:
+                          action: call-service
+                          service: >-
+                            [[[
+                              const st = entity?.state || 'docked';
+                              if (['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(st)) return 'vacuum.pause';
+                              return 'vacuum.start';
+                            ]]]
+                          target:
+                            entity_id: vacuum.qrevo_l_pro
+
+                      - type: custom:button-card
+                        entity: vacuum.qrevo_l_pro
+                        name: >-
+                          [[[
+                            const st = entity?.state || 'docked';
+                            return st === 'docked' ? 'Docked' : 'Return Dock';
+                          ]]]
+                        icon: >-
+                          [[[
+                            const st = entity?.state || 'docked';
+                            return st === 'docked' ? 'mdi:check-circle-outline' : 'mdi:home-import-outline';
+                          ]]]
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 42px
+                            - padding: "0 16px"
+                            - background: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  return st === 'docked' ? 'rgba(32, 30, 29, 0.05)' : 'var(--nl-border-warm, #EBDDC5)';
+                                ]]]
+                            - border: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  return st === 'docked' ? '1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06))' : '1px solid rgba(32, 30, 29, 0.1)';
+                                ]]]
+                            - opacity: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  return st === 'docked' ? '0.6' : '1';
+                                ]]]
+                            - cursor: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  return st === 'docked' ? 'default' : 'pointer';
+                                ]]]
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 16px
+                            - color: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  return st === 'docked' ? 'var(--secondary-text-color, #82796A)' : 'var(--primary-text-color, #201E1D)';
+                                ]]]
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 13px
+                            - color: >-
+                                [[[
+                                  const st = entity?.state || 'docked';
+                                  return st === 'docked' ? 'var(--secondary-text-color, #82796A)' : 'var(--primary-text-color, #201E1D)';
+                                ]]]
+                        tap_action:
+                          action: >-
+                            [[[
+                              const st = entity?.state || 'docked';
+                              return st === 'docked' ? 'none' : 'call-service';
+                            ]]]
+                          service: vacuum.return_to_base
+                          target:
+                            entity_id: vacuum.qrevo_l_pro
+
+                      - type: custom:button-card
+                        name: Locate
+                        icon: mdi:crosshairs-gps
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 42px
+                            - padding: "0 14px"
+                            - background: "rgba(2, 132, 199, 0.1)"
+                            - border: "1px solid rgba(2, 132, 199, 0.25)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 15px
+                            - color: "#0284C7"
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 13px
+                            - color: "#0284C7"
+                        tap_action:
+                          action: call-service
+                          service: vacuum.locate
+                          target:
+                            entity_id: vacuum.qrevo_l_pro
+
+                  # Quick Routines & Zones Section
+                  - type: custom:button-card
+                    show_name: false
+                    show_state: false
+                    show_icon: false
+                    styles:
+                      card:
+                        - background: "transparent"
+                        - border: "none"
+                        - box-shadow: "none"
+                        - padding: "4px 0 0 0"
+                      grid:
+                        - grid-template-areas: '"title"'
+                        - grid-template-columns: 1fr
+                    custom_fields:
+                      title: |
+                        [[[
+                          return `
+                            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                              <div style="font-family:'Caprasimo',serif;font-size:14px;color:var(--primary-text-color, #201E1D);">1-Tap Quick Clean Zones</div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);">Quick Room Presets</div>
+                            </div>
+                          `;
+                        ]]]
+
+                  # Zone Row 1: Living, Guest Bedroom, Downstairs
+                  - type: horizontal-stack
+                    cards:
+                      - type: custom:button-card
+                        name: Kitchen & Living
+                        icon: mdi:silverware-fork-knife
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 38px
+                            - padding: "0 12px"
+                            - background: "var(--nl-border-warm, #EBDDC5)"
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 15px
+                            - color: "var(--primary-text-color, #201E1D)"
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 11.5px
+                            - color: "var(--primary-text-color, #201E1D)"
+                        tap_action:
+                          action: call-service
+                          service: button.press
+                          target:
+                            entity_id: button.living_room_qrevo_l_pro_kitchen_and_living
+
+                      - type: custom:button-card
+                        name: Guest Bedroom
+                        icon: mdi:bed-double
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 38px
+                            - padding: "0 12px"
+                            - background: "var(--nl-border-warm, #EBDDC5)"
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 15px
+                            - color: "var(--primary-text-color, #201E1D)"
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 11.5px
+                            - color: "var(--primary-text-color, #201E1D)"
+                        tap_action:
+                          action: call-service
+                          service: button.press
+                          target:
+                            entity_id: button.living_room_qrevo_l_pro_guest_bedroom
+
+                      - type: custom:button-card
+                        name: Downstairs
+                        icon: mdi:home-floor-g
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 38px
+                            - padding: "0 12px"
+                            - background: "var(--nl-border-warm, #EBDDC5)"
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 15px
+                            - color: "var(--primary-text-color, #201E1D)"
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 11.5px
+                            - color: "var(--primary-text-color, #201E1D)"
+                        tap_action:
+                          action: call-service
+                          service: button.press
+                          target:
+                            entity_id: button.living_room_qrevo_l_pro_full_downstairs
+
+                  # Zone Row 2: Kitchen 2-Step, Vac+Mop, Deep Clean
+                  - type: horizontal-stack
+                    cards:
+                      - type: custom:button-card
+                        name: Kitchen Vac+Mop
+                        icon: mdi:spray-bottle
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 38px
+                            - padding: "0 12px"
+                            - background: "var(--nl-border-warm, #EBDDC5)"
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 15px
+                            - color: "#0284C7"
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 11.5px
+                            - color: "var(--primary-text-color, #201E1D)"
+                        tap_action:
+                          action: call-service
+                          service: button.press
+                          target:
+                            entity_id: button.living_room_qrevo_l_pro_kitchen_vac_then_mop
+
+                      - type: custom:button-card
+                        name: Vac then Mop
+                        icon: mdi:numeric-2-circle
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 38px
+                            - padding: "0 12px"
+                            - background: "var(--nl-border-warm, #EBDDC5)"
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 15px
+                            - color: "#0284C7"
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 11.5px
+                            - color: "var(--primary-text-color, #201E1D)"
+                        tap_action:
+                          action: call-service
+                          service: button.press
+                          target:
+                            entity_id: button.living_room_qrevo_l_pro_vac_followed_by_mop
+
+                      - type: custom:button-card
+                        name: Deep Clean
+                        icon: mdi:sparkles
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 38px
+                            - padding: "0 12px"
+                            - background: "var(--nl-border-warm, #EBDDC5)"
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 6px
+                            - align-items: center
+                          icon:
+                            - width: 15px
+                            - color: "#D97706"
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 11.5px
+                            - color: "var(--primary-text-color, #201E1D)"
+                        tap_action:
+                          action: call-service
+                          service: button.press
+                          target:
+                            entity_id: button.living_room_qrevo_l_pro_deep
+
+              # Ultra Dock Management Card
+              - type: vertical-stack
+                card_mod:
+                  style: |
+                    #root {
+                      background: var(--nl-surface, #FFFDF9) !important;
+                      border-radius: 20px !important;
+                      padding: 18px 20px !important;
+                      border: 1px solid var(--nl-border, rgba(32, 30, 29, 0.08)) !important;
+                      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04) !important;
+                      gap: 12px !important;
+                    }
+                cards:
+                  # Dock Header & Tank Badges
+                  - type: custom:button-card
+                    show_name: false
+                    show_state: false
+                    show_icon: false
+                    styles:
+                      card:
+                        - background: "transparent"
+                        - border: "none"
+                        - box-shadow: "none"
+                        - padding: "0"
+                      grid:
+                        - grid-template-areas: '"dock"'
+                        - grid-template-columns: 1fr
+                    custom_fields:
+                      dock: |
+                        [[[
+                          const waterAlert = states['binary_sensor.qrevo_l_pro_water_shortage']?.state === 'on';
+                          const dirtyAlert = states['binary_sensor.qrevo_l_pro_dock_dirty_water_box']?.state === 'on';
+                          const isDrying = states['binary_sensor.qrevo_l_pro_dock_mop_drying']?.state === 'on';
+                          const dryRemain = parseFloat(states['sensor.qrevo_l_pro_dock_mop_drying_remaining_time']?.state || '0').toFixed(0);
+
+                          return `
+                            <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+                              <div style="display:flex;align-items:center;justify-content:space-between;">
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9m-4-4 4 4 4-4"/></svg>
+                                  <span style="font-family:'Caprasimo',serif;font-size:16px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.02em;">Multi-Function Ultra Dock</span>
+                                </div>
+                                <div style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);">Auto-Maintenance</div>
+                              </div>
+
+                              <div style="display:flex;gap:8px;align-items:center;">
+                                <div style="flex:1;padding:8px 10px;border-radius:12px;background:${waterAlert ? 'rgba(220,38,38,0.12)' : 'rgba(16,185,129,0.1)'};border:1px solid ${waterAlert ? 'rgba(220,38,38,0.25)' : 'rgba(16,185,129,0.2)'};display:flex;align-items:center;gap:8px;">
+                                  <div style="width:8px;height:8px;border-radius:50%;background:${waterAlert ? '#DC2626' : '#059669'};"></div>
+                                  <div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:10px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;">Clean Water</div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:${waterAlert ? '#DC2626' : 'var(--primary-text-color, #201E1D)'};">${waterAlert ? '⚠️ Refill Tank' : 'Ready'}</div>
+                                  </div>
+                                </div>
+
+                                <div style="flex:1;padding:8px 10px;border-radius:12px;background:${dirtyAlert ? 'rgba(220,38,38,0.12)' : 'rgba(16,185,129,0.1)'};border:1px solid ${dirtyAlert ? 'rgba(220,38,38,0.25)' : 'rgba(16,185,129,0.2)'};display:flex;align-items:center;gap:8px;">
+                                  <div style="width:8px;height:8px;border-radius:50%;background:${dirtyAlert ? '#DC2626' : '#059669'};"></div>
+                                  <div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:10px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;">Dirty Tank</div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:${dirtyAlert ? '#DC2626' : 'var(--primary-text-color, #201E1D)'};">${dirtyAlert ? '⚠️ Empty Tank' : 'Ready'}</div>
+                                  </div>
+                                </div>
+
+                                <div style="flex:1;padding:8px 10px;border-radius:12px;background:${isDrying ? 'rgba(217,119,6,0.12)' : 'rgba(32,30,29,0.05)'};border:1px solid ${isDrying ? 'rgba(217,119,6,0.25)' : 'var(--nl-border, rgba(32, 30, 29, 0.08))'};display:flex;align-items:center;gap:8px;">
+                                  <div style="width:8px;height:8px;border-radius:50%;background:${isDrying ? '#D97706' : 'var(--secondary-text-color, #82796A)'};"></div>
+                                  <div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:10px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;">Mop Drying</div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:${isDrying ? '#D97706' : 'var(--primary-text-color, #201E1D)'};">${isDrying ? dryRemain + 'm left' : 'Idle'}</div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        ]]]
+
+                  # Dock Action Buttons (Real Lovelace Call-Services)
+                  - type: horizontal-stack
+                    cards:
+                      - type: custom:button-card
+                        entity: switch.living_room_qrevo_l_pro_dock_dust_emptying
+                        name: >-
+                          [[[ return entity.state === 'on' ? 'Emptying...' : 'Empty Dustbin'; ]]]
+                        icon: mdi:delete-restore
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 36px
+                            - padding: "0 12px"
+                            - background: >-
+                                [[[ return entity.state === 'on' ? '#DC2626' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 5px
+                            - align-items: center
+                          icon:
+                            - width: 14px
+                            - color: >-
+                                [[[ return entity.state === 'on' ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'; ]]]
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 12px
+                            - color: >-
+                                [[[ return entity.state === 'on' ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: switch.toggle
+                          target:
+                            entity_id: switch.living_room_qrevo_l_pro_dock_dust_emptying
+
+                      - type: custom:button-card
+                        entity: switch.living_room_qrevo_l_pro_dock_mop_washing
+                        name: >-
+                          [[[ return entity.state === 'on' ? 'Washing...' : 'Wash Mop'; ]]]
+                        icon: mdi:water
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 36px
+                            - padding: "0 12px"
+                            - background: >-
+                                [[[ return entity.state === 'on' ? '#0284C7' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 5px
+                            - align-items: center
+                          icon:
+                            - width: 14px
+                            - color: >-
+                                [[[ return entity.state === 'on' ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'; ]]]
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 12px
+                            - color: >-
+                                [[[ return entity.state === 'on' ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: switch.toggle
+                          target:
+                            entity_id: switch.living_room_qrevo_l_pro_dock_mop_washing
+
+                      - type: custom:button-card
+                        entity: switch.living_room_qrevo_l_pro_dock_mop_drying
+                        name: >-
+                          [[[ return entity.state === 'on' ? 'Stop Dry' : 'Dry Mop'; ]]]
+                        icon: mdi:fan
+                        layout: icon_name
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 36px
+                            - padding: "0 12px"
+                            - background: >-
+                                [[[ return entity.state === 'on' ? '#D97706' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid rgba(32, 30, 29, 0.1)"
+                            - cursor: pointer
+                          grid:
+                            - grid-template-areas: '"i n"'
+                            - grid-template-columns: auto auto
+                            - column-gap: 5px
+                            - align-items: center
+                          icon:
+                            - width: 14px
+                            - color: >-
+                                [[[ return entity.state === 'on' ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'; ]]]
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-weight: 700
+                            - font-size: 12px
+                            - color: >-
+                                [[[ return entity.state === 'on' ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: switch.toggle
+                          target:
+                            entity_id: switch.living_room_qrevo_l_pro_dock_mop_drying
+
+              # Cleaning Modes & Intensity
+              - type: vertical-stack
+                card_mod:
+                  style: |
+                    #root {
+                      background: var(--nl-surface, #FFFDF9) !important;
+                      border-radius: 20px !important;
+                      padding: 16px 20px !important;
+                      border: 1px solid var(--nl-border, rgba(32, 30, 29, 0.08)) !important;
+                      box-shadow: 0 2px 8px rgba(28, 25, 23, 0.04) !important;
+                      gap: 10px !important;
+                    }
+                cards:
+                  # Mode Label
+                  - type: custom:button-card
+                    show_name: true
+                    show_state: false
+                    show_icon: false
+                    name: "CLEANING MODE"
+                    styles:
+                      card:
+                        - background: "transparent"
+                        - border: "none"
+                        - box-shadow: "none"
+                        - padding: "0"
+                      name:
+                        - font-family: "'Figtree', sans-serif"
+                        - font-size: 11px
+                        - font-weight: 700
+                        - color: "var(--secondary-text-color, #82796A)"
+                        - letter-spacing: "0.04em"
+                        - justify-self: start
+                    tap_action:
+                      action: none
+
+                  # Cleaning Mode Buttons
+                  - type: horizontal-stack
+                    cards:
+                      - type: custom:button-card
+                        entity: select.living_room_qrevo_l_pro_cleaning_mode
+                        name: Vac & Mop
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 34px
+                            - padding: "0 10px"
+                            - background: >-
+                                [[[ return entity.state === 'vac_and_mop' ? 'var(--primary-text-color, #201E1D)' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                            - cursor: pointer
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-size: 12px
+                            - font-weight: 700
+                            - color: >-
+                                [[[ return entity.state === 'vac_and_mop' ? 'var(--nl-surface, #FFFDF9)' : 'var(--secondary-text-color, #82796A)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: select.select_option
+                          target:
+                            entity_id: select.living_room_qrevo_l_pro_cleaning_mode
+                          data:
+                            option: vac_and_mop
+
+                      - type: custom:button-card
+                        entity: select.living_room_qrevo_l_pro_cleaning_mode
+                        name: Vacuum Only
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 34px
+                            - padding: "0 10px"
+                            - background: >-
+                                [[[ return entity.state === 'vacuum' ? 'var(--primary-text-color, #201E1D)' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                            - cursor: pointer
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-size: 12px
+                            - font-weight: 700
+                            - color: >-
+                                [[[ return entity.state === 'vacuum' ? 'var(--nl-surface, #FFFDF9)' : 'var(--secondary-text-color, #82796A)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: select.select_option
+                          target:
+                            entity_id: select.living_room_qrevo_l_pro_cleaning_mode
+                          data:
+                            option: vacuum
+
+                      - type: custom:button-card
+                        entity: select.living_room_qrevo_l_pro_cleaning_mode
+                        name: Mop Only
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 34px
+                            - padding: "0 10px"
+                            - background: >-
+                                [[[ return entity.state === 'mop' ? 'var(--primary-text-color, #201E1D)' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                            - cursor: pointer
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-size: 12px
+                            - font-weight: 700
+                            - color: >-
+                                [[[ return entity.state === 'mop' ? 'var(--nl-surface, #FFFDF9)' : 'var(--secondary-text-color, #82796A)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: select.select_option
+                          target:
+                            entity_id: select.living_room_qrevo_l_pro_cleaning_mode
+                          data:
+                            option: mop
+
+                  # Water Flow Label
+                  - type: custom:button-card
+                    show_name: true
+                    show_state: false
+                    show_icon: false
+                    name: "MOP WATER FLOW"
+                    styles:
+                      card:
+                        - background: "transparent"
+                        - border: "none"
+                        - box-shadow: "none"
+                        - padding: "6px 0 0 0"
+                      name:
+                        - font-family: "'Figtree', sans-serif"
+                        - font-size: 11px
+                        - font-weight: 700
+                        - color: "var(--secondary-text-color, #82796A)"
+                        - letter-spacing: "0.04em"
+                        - justify-self: start
+                    tap_action:
+                      action: none
+
+                  # Water Flow Buttons
+                  - type: horizontal-stack
+                    cards:
+                      - type: custom:button-card
+                        entity: select.qrevo_l_pro_mop_intensity
+                        name: Low
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 34px
+                            - padding: "0 10px"
+                            - background: >-
+                                [[[ return entity.state === 'low' ? '#0284C7' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                            - cursor: pointer
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-size: 12px
+                            - font-weight: 700
+                            - color: >-
+                                [[[ return entity.state === 'low' ? '#FFFFFF' : 'var(--secondary-text-color, #82796A)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: select.select_option
+                          target:
+                            entity_id: select.qrevo_l_pro_mop_intensity
+                          data:
+                            option: low
+
+                      - type: custom:button-card
+                        entity: select.qrevo_l_pro_mop_intensity
+                        name: Medium
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 34px
+                            - padding: "0 10px"
+                            - background: >-
+                                [[[ return entity.state === 'medium' ? '#0284C7' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                            - cursor: pointer
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-size: 12px
+                            - font-weight: 700
+                            - color: >-
+                                [[[ return entity.state === 'medium' ? '#FFFFFF' : 'var(--secondary-text-color, #82796A)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: select.select_option
+                          target:
+                            entity_id: select.qrevo_l_pro_mop_intensity
+                          data:
+                            option: medium
+
+                      - type: custom:button-card
+                        entity: select.qrevo_l_pro_mop_intensity
+                        name: High
+                        styles:
+                          card:
+                            - border-radius: 9999px
+                            - height: 34px
+                            - padding: "0 10px"
+                            - background: >-
+                                [[[ return entity.state === 'high' ? '#0284C7' : 'var(--nl-border-warm, #EBDDC5)'; ]]]
+                            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                            - cursor: pointer
+                          name:
+                            - font-family: "'Figtree', sans-serif"
+                            - font-size: 12px
+                            - font-weight: 700
+                            - color: >-
+                                [[[ return entity.state === 'high' ? '#FFFFFF' : 'var(--secondary-text-color, #82796A)'; ]]]
+                        tap_action:
+                          action: call-service
+                          service: select.select_option
+                          target:
+                            entity_id: select.qrevo_l_pro_mop_intensity
+                          data:
+                            option: high
+
+              # Maintenance & Consumable Wear Card
+              - type: custom:button-card
+                show_name: false
+                show_state: false
+                show_icon: false
+                styles:
+                  card:
+                    - border-radius: 20px
+                    - padding: "16px 20px"
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - box-shadow: "0 2px 8px rgba(28, 25, 23, 0.04)"
+                  grid:
+                    - grid-template-areas: '"wear"'
+                    - grid-template-columns: 1fr
+                custom_fields:
+                  wear: |
+                    [[[
+                      const filter = parseFloat(states['sensor.qrevo_l_pro_filter_time_left']?.state || '82').toFixed(0);
+                      const mainB = parseFloat(states['sensor.qrevo_l_pro_main_brush_time_left']?.state || '232').toFixed(0);
+                      const sideB = parseFloat(states['sensor.qrevo_l_pro_side_brush_time_left']?.state || '110').toFixed(0);
+                      const sens = parseFloat(states['sensor.qrevo_l_pro_sensor_time_left']?.state || '30').toFixed(0);
+
+                      const item = (label, hrs) => {
+                        const h = parseInt(hrs);
+                        const isWarn = h < 20;
+                        const col = isWarn ? '#DC2626' : 'var(--primary-text-color, #201E1D)';
+                        return `
+                          <div style="flex:1;text-align:center;">
+                            <div style="font-family:'Figtree',sans-serif;font-size:10px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;">${label}</div>
+                            <div style="font-family:'Caprasimo',serif;font-size:16px;color:${col};margin-top:2px;">${h}h</div>
+                          </div>
+                        `;
+                      };
+
+                      return `
+                        <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+                          <div style="display:flex;align-items:center;justify-content:space-between;">
+                            <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Consumables & Parts Lifespan</span>
+                            <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;color:#059669;">All Good</span>
+                          </div>
+                          <div style="display:flex;align-items:center;background:var(--nl-border-warm, #EBDDC5);padding:8px 10px;border-radius:12px;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">
+                            ${item('Filter', filter)}
+                            <div style="width:1px;height:24px;background:rgba(32,30,29,0.1);"></div>
+                            ${item('Main Brush', mainB)}
+                            <div style="width:1px;height:24px;background:rgba(32,30,29,0.1);"></div>
+                            ${item('Side Brush', sideB)}
+                            <div style="width:1px;height:24px;background:rgba(32,30,29,0.1);"></div>
+                            ${item('Sensors', sens)}
+                          </div>
+                        </div>
+                      `;
+                    ]]]

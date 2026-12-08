@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" role="img" aria-label="Photo Frame Placeholder">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5EAD8"/>
+      <stop offset="100%" stop-color="#E3D2B7"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="220" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C9A87C"/>
+      <stop offset="100%" stop-color="#A6855B"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="260" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C7B68"/>
+      <stop offset="100%" stop-color="#6B5D4D"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <circle cx="485" cy="110" r="44" fill="#FBF7EF" fill-opacity="0.85"/>
+  <path d="M0 280 C120 210 240 220 380 275 C480 315 560 245 640 265 L640 400 L0 400 Z" fill="url(#hill1)"/>
+  <path d="M0 325 C160 270 300 310 470 285 C540 275 595 290 640 310 L640 400 L0 400 Z" fill="url(#hill2)"/>
+  <text x="320" y="366" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="600" fill="#FBF7EF" fill-opacity="0.9">Drop your own photo at /config/www/photos/frame_preview.svg</text>
+</svg>

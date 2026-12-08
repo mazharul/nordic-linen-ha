@@ -1,0 +1,1068 @@
+title: Solar & Energy
+path: solar
+icon: mdi:solar-power-variant
+panel: true
+cards:
+  - type: vertical-stack
+    card_mod:
+      style: |
+        #root {
+          max-width: 1240px;
+          margin: 0 auto;
+          padding: 10px 16px 24px 16px;
+          gap: 12px;
+        }
+    cards:
+      # ── Row 1: Navigation + Today Hero Cost & 24h AGL Tariff Timeline ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              align-items: stretch !important;
+            }
+            #root > hui-card:nth-of-type(1) > * {
+              flex: 0 0 104px !important;
+            }
+            #root > hui-card:nth-of-type(2) > * {
+              flex: 0 0 116px !important;
+            }
+            #root > hui-card:nth-of-type(3) > * {
+              flex: 0 0 118px !important;
+            }
+            #root > hui-card:nth-of-type(4) > * {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+            @media (max-width: 900px) {
+              #root {
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+              }
+              #root > hui-card:nth-of-type(1),
+              #root > hui-card:nth-of-type(2),
+              #root > hui-card:nth-of-type(3) {
+                flex: 1 1 calc(33.33% - 6px) !important;
+                min-width: 0 !important;
+              }
+              #root > hui-card:nth-of-type(1) > *,
+              #root > hui-card:nth-of-type(2) > *,
+              #root > hui-card:nth-of-type(3) > * {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+              }
+              #root > hui-card:nth-of-type(4) {
+                flex: 1 0 100% !important;
+                width: 100% !important;
+              }
+            }
+        cards:
+          - type: custom:button-card
+            name: Home
+            icon: mdi:arrow-left
+            layout: icon_name
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 0px 14px
+                - height: 100%
+                - min-height: 68px
+                - background: var(--ha-card-background, #F2EEE6)
+                - border: 1px solid var(--ha-card-border-color)
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: auto auto
+                - column-gap: 7px
+                - align-items: center
+              icon:
+                - width: 18px
+                - color: var(--primary-text-color)
+              name:
+                - font-weight: 700
+                - font-size: 13px
+                - color: var(--primary-text-color)
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/home
+          - type: custom:button-card
+            name: Battery
+            icon: mdi:battery-charging-high
+            layout: icon_name
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 0px 14px
+                - height: 100%
+                - min-height: 68px
+                - background: rgba(29, 78, 216, 0.10)
+                - border: 1px solid rgba(29, 78, 216, 0.24)
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: auto auto
+                - column-gap: 7px
+                - align-items: center
+              icon:
+                - width: 18px
+                - color: '#1D4ED8'
+              name:
+                - font-weight: 800
+                - font-size: 13px
+                - color: '#1D4ED8'
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/battery
+          - type: custom:button-card
+            name: Insights
+            icon: mdi:chart-donut
+            layout: icon_name
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 0px 14px
+                - height: 100%
+                - min-height: 68px
+                - background: rgba(198, 113, 57, 0.12)
+                - border: 1px solid rgba(198, 113, 57, 0.28)
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: auto auto
+                - column-gap: 7px
+                - align-items: center
+              icon:
+                - width: 18px
+                - color: '#C67139'
+              name:
+                - font-weight: 800
+                - font-size: 13px
+                - color: '#C67139'
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/energy-insights
+          - type: custom:button-card
+            entity: sensor.energy_cost_today
+            triggers_update:
+              - sensor.energy_cost_today
+              - sensor.daily_energy_export
+              - sensor.energy_active_tariff
+              - input_number.tariff_solar_fit
+              - input_number.tariff_peak_rate
+            show_name: false
+            show_state: false
+            show_icon: false
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 10px 20px
+                - min-height: 68px
+                - background: var(--ha-card-background, #F2EEE6)
+                - border: 1px solid var(--ha-card-border-color)
+              grid:
+                - grid-template-areas: '"hero"'
+                - grid-template-columns: 1fr
+                - grid-template-rows: 1fr
+            custom_fields:
+              hero: |
+                [[[
+                  var raw = (eid) => {
+                    var s = states[eid];
+                    return (s && !['unknown','unavailable'].includes(s.state)) ? parseFloat(s.state) : null;
+                  };
+                  var spent = raw('sensor.energy_cost_today');
+                  var expKwh = raw('sensor.daily_energy_export');
+                  var fit = raw('input_number.tariff_solar_fit') ?? 0.04;
+                  var earned = expKwh !== null ? (expKwh * fit) : null;
+
+                  var spentStr = spent !== null ? ('$' + spent.toFixed(2)) : '—';
+                  var earnedStr = earned !== null ? ('$' + earned.toFixed(2)) : '—';
+
+                  var tariffObj = states['sensor.energy_active_tariff'];
+                  var tariffLabel = tariffObj ? tariffObj.state : 'Off-Peak';
+                  var tier = tariffObj?.attributes?.tier || 'offpeak';
+                  var tierDot = tier === 'night_ev' ? '#2E5E2A' : (tier === 'shoulder' ? '#1D4ED8' : (tier === 'peak' ? '#B91C1C' : '#9A4A06'));
+
+                  var now = new Date();
+                  var nowPct = (((now.getHours() * 60) + now.getMinutes()) / 1440) * 100;
+                  var isWeekday = now.getDay() >= 1 && now.getDay() <= 5;
+                  var peakRate = (raw('input_number.tariff_peak_rate') ?? 0.48).toFixed(2);
+                  var peakNote = isWeekday ? ('Peak 16–20 · $' + peakRate) : 'Weekend · No High Peak';
+
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;flex-wrap:wrap;text-align:left;font-variant-numeric:tabular-nums;">
+                      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;">
+                        <span style="font-size:12px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Energy · Today</span>
+                        <div style="display:flex;align-items:baseline;gap:8px;line-height:1.1;">
+                          <span style="font-size:26px;font-weight:900;color:var(--primary-text-color);">${spentStr} <span style="font-size:14px;font-weight:700;color:var(--secondary-text-color, #57534E);">spent</span></span>
+                          <span style="font-size:18px;font-weight:700;color:var(--divider-color, rgba(148,163,184,0.4));">·</span>
+                          <span style="font-size:22px;font-weight:900;color:#3D8B5B;">${earnedStr} <span style="font-size:14px;font-weight:700;">earned</span></span>
+                        </div>
+                      </div>
+
+                      <div style="display:flex;flex-direction:column;gap:5px;min-width:0;width:100%;max-width:420px;flex:1 1 280px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;gap:10px;">
+                          <span style="display:inline-flex;align-items:center;gap:6px;color:var(--primary-text-color);">
+                            <span style="width:8px;height:8px;border-radius:50%;background:${tierDot};"></span>
+                            ${tariffLabel}
+                          </span>
+                          <span style="color:var(--secondary-text-color, #57534E);font-weight:600;">${peakNote}</span>
+                        </div>
+                        <div style="position:relative;width:100%;height:8px;border-radius:999px;display:flex;overflow:visible;background:rgba(148,163,184,0.2);" role="img" aria-label="24 hour tariff schedule: 00-06 Night EV 8c, 06-10 Off-Peak, 10-14 Solar Soak 12.6c, 16-20 Peak">
+                          <div title="00–06 Night EV 8¢" style="width:25%;height:100%;background:#4D7C5F;border-radius:999px 0 0 999px;"></div>
+                          <div title="06–10 Off-Peak" style="width:16.67%;height:100%;background:#D97706;"></div>
+                          <div title="10–14 Solar Soak 12.6¢" style="width:16.67%;height:100%;background:#3B82F6;"></div>
+                          <div title="14–16 Off-Peak" style="width:8.33%;height:100%;background:#D97706;"></div>
+                          <div title="16–20 High Peak" style="width:16.67%;height:100%;background:${isWeekday ? '#EF4444' : '#D97706'};"></div>
+                          <div title="20–24 Off-Peak" style="width:16.66%;height:100%;background:#D97706;border-radius:0 999px 999px 0;"></div>
+                          <div style="position:absolute;left:${nowPct.toFixed(1)}%;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--primary-text-color, #201E1D);transform:translateX(-50%);box-shadow:0 1px 3px rgba(0,0,0,0.4);"></div>
+                        </div>
+                        <div style="position:relative;width:100%;height:14px;font-size:11px;font-weight:700;color:var(--secondary-text-color, #57534E);">
+                          <span style="position:absolute;left:0%;">00</span>
+                          <span style="position:absolute;left:25%;transform:translateX(-50%);">06</span>
+                          <span style="position:absolute;left:41.67%;transform:translateX(-50%);">10</span>
+                          <span style="position:absolute;left:58.33%;transform:translateX(-50%);">14</span>
+                          <span style="position:absolute;left:66.67%;transform:translateX(-50%);">16</span>
+                          <span style="position:absolute;left:83.33%;transform:translateX(-50%);">20</span>
+                          <span style="position:absolute;right:0%;">24</span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: more-info
+              entity: sensor.energy_cost_today
+
+      # ── Row 2: 6 Tappable Big-Number KPI Tiles ──
+      - type: custom:button-card
+        entity: sensor.daily_solar_production
+        triggers_update:
+          - sensor.daily_solar_production
+          - sensor.energy_production_today
+          - sensor.energy_production_today_remaining
+          - sensor.energy_production_tomorrow
+          - sensor.daily_energy_import_offpeak
+          - sensor.daily_energy_import_peak
+          - sensor.daily_energy_export
+          - sensor.daily_battery_charge_energy_offpeak
+          - sensor.daily_battery_charge_energy_peak
+          - sensor.daily_battery_discharge_energy
+          - sensor.nl_battery_soc
+          - sensor.daily_house_consumption
+          - sensor.energy_cost_today
+          - input_number.tariff_solar_fit
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - background: transparent
+            - border: none
+            - box-shadow: none
+            - padding: 0
+            - pointer-events: auto
+          grid:
+            - grid-template-areas: '"kpis"'
+            - grid-template-columns: 1fr
+          custom_fields:
+            kpis:
+              - width: 100%
+              - pointer-events: auto
+              - z-index: 10
+        custom_fields:
+          kpis: |
+            [[[
+              var raw = (eid) => {
+                var s = states[eid];
+                return (s && !['unknown','unavailable'].includes(s.state)) ? parseFloat(s.state) : null;
+              };
+              var pv = raw('sensor.daily_solar_production');
+              var fcToday = raw('sensor.energy_production_today');
+              var fcTmrw = raw('sensor.energy_production_tomorrow');
+              var impOp = raw('sensor.daily_energy_import_offpeak');
+              var impPk = raw('sensor.daily_energy_import_peak');
+              var imp = (impOp !== null || impPk !== null) ? ((impOp ?? 0) + (impPk ?? 0)) : null;
+              var exp = raw('sensor.daily_energy_export');
+              var batInOp = raw('sensor.daily_battery_charge_energy_offpeak');
+              var batInPk = raw('sensor.daily_battery_charge_energy_peak');
+              var batIn = (batInOp !== null || batInPk !== null) ? ((batInOp ?? 0) + (batInPk ?? 0)) : null;
+              var batOut = raw('sensor.daily_battery_discharge_energy');
+              var soc = raw('sensor.nl_battery_soc');
+              var home = raw('sensor.daily_house_consumption');
+              var costToday = raw('sensor.energy_cost_today');
+              var fit = raw('input_number.tariff_solar_fit') ?? 0.04;
+              var earned = exp !== null ? (exp * fit) : null;
+
+              var selfPct = (home !== null && imp !== null)
+                ? (home > 0.2 ? Math.max(0, Math.min(100, Math.round(((home - imp) / home) * 100))) : 100)
+                : null;
+              var deg = selfPct !== null ? Math.round((selfPct / 100) * 360) : 0;
+              var ringStroke = selfPct === null ? '#78716C' : (selfPct >= 75 ? '#3D8B5B' : (selfPct >= 40 ? '#D97706' : '#EF4444'));
+              var ringText = selfPct === null ? 'var(--secondary-text-color, #57534E)' : (selfPct >= 75 ? '#3D8B5B' : (selfPct >= 40 ? '#D97706' : '#EF4444'));
+
+              var tile = "background:var(--ha-card-background, #F2EEE6);border:1px solid var(--ha-card-border-color, rgba(32, 30, 29, 0.08));border-radius:20px;padding:12px 14px;box-shadow:var(--ha-card-box-shadow, 0 2px 8px rgba(28,25,23,0.04));display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;min-height:94px;min-width:0;box-sizing:border-box;overflow:hidden;cursor:pointer;font-variant-numeric:tabular-nums;";
+              var lbl = "font-size:11.5px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;white-space:nowrap;";
+              var big = "font-size:24px;font-weight:900;line-height:1.05;color:var(--primary-text-color);letter-spacing:-0.02em;margin:6px 0 4px 0;white-space:nowrap;";
+              var unit = "font-size:12px;font-weight:700;color:var(--secondary-text-color, #57534E);margin-left:2px;";
+              var sub = "font-size:11.5px;font-weight:600;color:var(--secondary-text-color, #57534E);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:left;";
+
+              var stopEvt = 'onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"';
+              var moreInfo = (eid) => `event.stopPropagation(); this.dispatchEvent(new CustomEvent('hass-more-info', {bubbles:true, composed:true, detail:{entityId:'${eid}'}}));`;
+              var navBat = `event.stopPropagation(); window.history.pushState(null, '', '/tablet-panel/battery'); window.dispatchEvent(new CustomEvent('location-changed'));`;
+
+              return `
+                <style>
+                  .solar-kpi-grid {
+                    display: grid;
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                    gap: 10px;
+                    width: 100%;
+                    text-align: left;
+                  }
+                  @media (max-width: 960px) {
+                    .solar-kpi-grid {
+                      grid-template-columns: repeat(3, minmax(0, 1fr));
+                    }
+                  }
+                  @media (max-width: 600px) {
+                    .solar-kpi-grid {
+                      grid-template-columns: repeat(2, minmax(0, 1fr));
+                      gap: 8px;
+                    }
+                  }
+                </style>
+                <div class="solar-kpi-grid">
+                  <!-- 1. SOLAR + FORECAST -->
+                  <div role="button" tabindex="0" ${stopEvt} onclick="${moreInfo('sensor.daily_solar_production')}" style="${tile}">
+                    <div style="${lbl}color:#D97706;">
+                      <ha-icon icon="mdi:white-balance-sunny" style="--mdc-icon-size:14px;"></ha-icon>
+                      <span>Solar</span>
+                    </div>
+                    <div style="${big}">${pv !== null ? pv.toFixed(1) : '—'}<span style="${unit}">kWh</span></div>
+                    <div style="${sub}">Est. ${fcToday !== null ? fcToday.toFixed(0) : '—'} · Tmrw ${fcTmrw !== null ? fcTmrw.toFixed(0) : '—'} kWh</div>
+                  </div>
+
+                  <!-- 2. GRID IMPORT -->
+                  <div role="button" tabindex="0" ${stopEvt} onclick="${moreInfo('sensor.energy_cost_today')}" style="${tile}">
+                    <div style="${lbl}color:#EF4444;">
+                      <ha-icon icon="mdi:transmission-tower-import" style="--mdc-icon-size:14px;"></ha-icon>
+                      <span>Grid Import</span>
+                    </div>
+                    <div style="${big}">${imp !== null ? imp.toFixed(1) : '—'}<span style="${unit}">kWh</span></div>
+                    <div style="${sub}">${costToday !== null ? ('$' + costToday.toFixed(2) + ' incl. supply') : 'Unavailable'}</div>
+                  </div>
+
+                  <!-- 3. GRID EXPORT -->
+                  <div role="button" tabindex="0" ${stopEvt} onclick="${moreInfo('sensor.daily_energy_export')}" style="${tile}">
+                    <div style="${lbl}color:#3D8B5B;">
+                      <ha-icon icon="mdi:transmission-tower-export" style="--mdc-icon-size:14px;"></ha-icon>
+                      <span>Grid Export</span>
+                    </div>
+                    <div style="${big}">${exp !== null ? exp.toFixed(1) : '—'}<span style="${unit}">kWh</span></div>
+                    <div style="${sub}">${earned !== null ? ('$' + earned.toFixed(2) + ' earned') : 'Unavailable'}</div>
+                  </div>
+
+                  <!-- 4. BATTERY -->
+                  <div role="button" tabindex="0" ${stopEvt} onclick="${navBat}" style="${tile}">
+                    <div style="${lbl}color:#3B82F6;">
+                      <ha-icon icon="mdi:battery-charging-80" style="--mdc-icon-size:14px;"></ha-icon>
+                      <span>Battery</span>
+                    </div>
+                    <div style="${big}">${soc !== null ? Math.round(soc) : '—'}<span style="${unit}">%</span></div>
+                    <div style="${sub}">${batOut !== null ? batOut.toFixed(1) : '—'} out · ${batIn !== null ? batIn.toFixed(1) : '—'} in</div>
+                  </div>
+
+                  <!-- 5. HOME -->
+                  <div role="button" tabindex="0" ${stopEvt} onclick="${moreInfo('sensor.daily_house_consumption')}" style="${tile}">
+                    <div style="${lbl}color:var(--primary-text-color, #201E1D);">
+                      <ha-icon icon="mdi:home-lightning-bolt-outline" style="--mdc-icon-size:14px;"></ha-icon>
+                      <span>Home</span>
+                    </div>
+                    <div style="${big}">${home !== null ? home.toFixed(1) : '—'}<span style="${unit}">kWh</span></div>
+                    <div style="${sub}">used today</div>
+                  </div>
+
+                  <!-- 6. SELF-POWERED RING -->
+                  <div role="button" tabindex="0" ${stopEvt} onclick="${moreInfo('sensor.nl_home_load_power')}" style="${tile}flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;">
+                    <div style="width:54px;height:54px;flex-shrink:0;border-radius:50%;background:conic-gradient(${ringStroke} ${deg}deg, rgba(148,163,184,0.22) ${deg}deg);display:grid;place-items:center;">
+                      <div style="width:40px;height:40px;border-radius:50%;background:var(--ha-card-background, #F2EEE6);display:grid;place-items:center;">
+                        <span style="font-size:13px;font-weight:900;color:var(--primary-text-color);">${selfPct !== null ? (selfPct + '%') : '—'}</span>
+                      </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left;">
+                      <span style="font-size:11.5px;font-weight:800;letter-spacing:0.03em;text-transform:uppercase;color:${ringText};line-height:1.1;">Self-Powered</span>
+                      <span style="font-size:11.5px;font-weight:600;color:var(--secondary-text-color, #57534E);line-height:1.25;">sun + battery</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            ]]]
+
+      # ── Row 3: Animated Live Power Flow (Left) & Monthly Summary + Forecast (Right) ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              align-items: stretch !important;
+            }
+            #root > hui-card:nth-of-type(1) > * {
+              flex: 1.55 1 0 !important;
+              min-width: 0 !important;
+            }
+            #root > hui-card:nth-of-type(2) > * {
+              flex: 1 1 0 !important;
+              min-width: 0 !important;
+            }
+            @media (max-width: 900px) {
+              #root {
+                flex-direction: column !important;
+                gap: 12px !important;
+              }
+              #root > hui-card:nth-of-type(1),
+              #root > hui-card:nth-of-type(2),
+              #root > hui-card:nth-of-type(1) > *,
+              #root > hui-card:nth-of-type(2) > * {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+            }
+        cards:
+          # Animated Live Home Power Flow (Minimalist Entity Illustrations + Grey Tesla Model Y)
+          - type: custom:button-card
+            entity: sensor.nl_home_load_power
+            triggers_update:
+              - sensor.nl_solar_power
+              - sensor.nl_grid_import_power
+              - sensor.nl_grid_export_power
+              - sensor.nl_battery_charge_power
+              - sensor.nl_battery_discharge_power
+              - sensor.nl_battery_soc
+              - sensor.my_ev_charger_power
+              - sensor.my_ev_battery_level
+              - sensor.my_ev_battery_last_known
+              - switch.my_ev_charge
+              - binary_sensor.my_ev_charge_cable
+            show_name: false
+            show_state: false
+            show_icon: false
+            tap_action:
+              action: none
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 18px 20px
+                - background: var(--ha-card-background, #F2EEE6)
+                - border: 1px solid var(--ha-card-border-color)
+                - box-shadow: var(--ha-card-box-shadow, 0 2px 8px rgba(28, 25, 23, 0.04))
+                - height: 100%
+                - min-height: 320px
+                - pointer-events: auto
+              grid:
+                - grid-template-areas: '"flow"'
+                - grid-template-columns: 1fr
+                - grid-template-rows: 1fr
+              custom_fields:
+                flow:
+                  - pointer-events: auto
+                  - z-index: 10
+            custom_fields:
+              flow: |
+                [[[
+                  var raw = (eid) => {
+                    var s = states[eid];
+                    return (s && !['unknown','unavailable'].includes(s.state)) ? Math.max(0, parseFloat(s.state)) : null;
+                  };
+                  var pvR = raw('sensor.nl_solar_power');
+                  var ldR = raw('sensor.nl_home_load_power');
+                  var impR = raw('sensor.nl_grid_import_power');
+                  var expR = raw('sensor.nl_grid_export_power');
+                  var chgR = raw('sensor.nl_battery_charge_power');
+                  var disR = raw('sensor.nl_battery_discharge_power');
+                  var socR = raw('sensor.nl_battery_soc');
+
+                  var evKwR = raw('sensor.my_ev_charger_power');
+                  var evSocR = raw('sensor.my_ev_battery_level') ?? raw('sensor.my_ev_battery_last_known');
+                  var evPlugged = states['binary_sensor.my_ev_charge_cable']?.state === 'on';
+                  var evCharging = (evKwR !== null && evKwR > 0.1) || (states['switch.my_ev_charge']?.state === 'on' && evPlugged);
+                  var evKw = evKwR ?? 0;
+
+                  var isOffline = (pvR === null && ldR === null);
+                  var pv = pvR ?? 0, ld = ldR ?? 0, imp = impR ?? 0, exp = expR ?? 0, chg = chgR ?? 0, dis = disR ?? 0, soc = socR ?? 0;
+
+                  var fromGridToHome = Math.min(ld, imp);
+                  var remAfterGrid = Math.max(0, ld - fromGridToHome);
+                  var fromBatToHome = Math.min(remAfterGrid, dis);
+                  var fromSolarToHome = Math.max(0, ld - fromGridToHome - fromBatToHome);
+                  if (pv > 0.05 && dis < 0.05 && imp < 0.05) {
+                    fromSolarToHome = ld;
+                    fromGridToHome = 0;
+                    fromBatToHome = 0;
+                  }
+                  var totSrc = Math.max(0.01, fromSolarToHome + fromBatToHome + fromGridToHome);
+                  var pctSolar = Math.round((fromSolarToHome / totSrc) * 100);
+                  var pctBat = Math.round((fromBatToHome / totSrc) * 100);
+                  var pctGrid = Math.max(0, 100 - pctSolar - pctBat);
+
+                  var solarToHomeOn = pv > 0.05 && fromSolarToHome > 0.04;
+                  var solarToBatOn = pv > 0.05 && chg > 0.05 && imp < 0.1;
+                  var solarToGridOn = exp > 0.05;
+                  var gridToHomeOn = imp > 0.05 && fromGridToHome > 0.04;
+                  var gridToBatOn = imp > 0.05 && chg > 0.05 && pv < 0.1;
+                  var batToHomeOn = dis > 0.05;
+
+                  var cls = (on) => on ? 'flow-line active' : 'flow-line idle';
+                  var gridLabel = isOffline ? '—' : (exp > 0.05 ? ('Export ' + exp.toFixed(2) + ' kW') : (imp > 0.05 ? ('Import ' + imp.toFixed(2) + ' kW') : '0.00 kW'));
+                  var gridStroke = exp > 0.05 ? '#3D8B5B' : (imp > 0.05 ? '#EF4444' : '#94A3B8');
+                  var gridTextCol = exp > 0.05 ? '#3D8B5B' : (imp > 0.05 ? '#EF4444' : 'var(--secondary-text-color, #57534E)');
+                  var batLabel = isOffline ? '—' : (chg > 0.05 ? ('+' + chg.toFixed(2) + ' kW') : (dis > 0.05 ? ('-' + dis.toFixed(2) + ' kW') : 'Standby'));
+                  var evLabel = evCharging ? (evKw.toFixed(1) + ' kW') : (evPlugged ? 'Plugged in' : 'Idle');
+                  var evSocStr = evSocR !== null ? (Math.round(evSocR) + '%') : '—';
+                  var batFillH = Math.max(3, Math.round((Math.min(100, Math.max(0, soc)) / 100) * 24));
+                  var batFillY = 30 - batFillH;
+
+                  var statusText = '';
+                  if (isOffline) {
+                    statusText = 'Inverter telemetry offline — waiting for FoxESS update';
+                  } else if (evCharging) {
+                    statusText = 'Charging Model Y (' + evKw.toFixed(1) + ' kW) · ' + pctSolar + '% Solar · ' + pctBat + '% Bat · ' + pctGrid + '% Grid';
+                  } else if (gridToBatOn) {
+                    statusText = 'Running from Grid (' + ld.toFixed(2) + ' kW) · Grid charging Battery (+' + chg.toFixed(2) + ' kW)';
+                  } else if (pctSolar >= 95) {
+                    statusText = 'Home running ' + pctSolar + '% from Solar' + (chg > 0.05 ? (' · Charging Battery +' + chg.toFixed(2) + ' kW') : '') + (exp > 0.05 ? (' · Exporting ' + exp.toFixed(2) + ' kW') : '');
+                  } else if (pctBat >= 80 && pctGrid < 10) {
+                    statusText = 'Home running ' + pctBat + '% from Battery' + (pctSolar > 0 ? (' + ' + pctSolar + '% Solar') : '') + ' · Zero Grid Import';
+                  } else {
+                    statusText = 'Home source: ' + pctSolar + '% Solar · ' + pctBat + '% Battery · ' + pctGrid + '% Grid';
+                  }
+
+                  var stopEvt = 'onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"';
+                  var moreInfo = (eid) => `event.stopPropagation(); this.dispatchEvent(new CustomEvent('hass-more-info', {bubbles:true, composed:true, detail:{entityId:'${eid}'}}));`;
+                  var navBat = `event.stopPropagation(); window.history.pushState(null, '', '/tablet-panel/battery'); window.dispatchEvent(new CustomEvent('location-changed'));`;
+                  var navCar = `event.stopPropagation(); window.history.pushState(null, '', '/tablet-panel/car'); window.dispatchEvent(new CustomEvent('location-changed'));`;
+
+                  var solarActive = solarToHomeOn || solarToBatOn || solarToGridOn || (evCharging && pv > 0.05);
+                  var homeActive = solarToHomeOn || batToHomeOn || gridToHomeOn;
+                  var homeStroke = gridToHomeOn && !solarToHomeOn && !batToHomeOn ? '#DC2626' : (batToHomeOn && !solarToHomeOn ? '#2563EB' : '#D97706');
+                  var gridActive = gridToHomeOn || gridToBatOn || solarToGridOn;
+                  var batActive = batToHomeOn || solarToBatOn || gridToBatOn;
+                  var evStroke = evCharging ? (pctSolar >= 50 ? '#4D7C5F' : '#2563EB') : '#78716C';
+
+                  return `
+                    <style>
+                      @keyframes flowDash {
+                        to { stroke-dashoffset: -28; }
+                      }
+                      @keyframes evPulse {
+                        0%, 100% { opacity: 0.35; transform: scale(0.96); }
+                        50% { opacity: 0.9; transform: scale(1.06); }
+                      }
+                      .flow-line { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.3s; }
+                      .flow-line.idle { stroke: rgba(120,113,108,0.22); stroke-width: 2.2; stroke-dasharray: 4 6; }
+                      .flow-line.active { stroke-width: 3.4; stroke-dasharray: 8 6; }
+                      .flow-node { cursor: pointer; transition: opacity 0.15s ease; }
+                      .flow-node:hover { opacity: 0.85; }
+                      @media (prefers-reduced-motion: no-preference) {
+                        .flow-line.active { animation: flowDash 0.9s linear infinite; }
+                        .ev-glow { animation: evPulse 1.8s ease-in-out infinite; transform-origin: 486px 206px; }
+                      }
+                    </style>
+                    <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;width:100%;gap:8px;text-align:left;font-variant-numeric:tabular-nums;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                        <div style="text-align:left;">
+                          <div style="font-size:17px;font-weight:800;color:var(--primary-text-color);letter-spacing:-0.01em;">Live Home Power Flow</div>
+                          <div style="font-size:12px;font-weight:600;color:var(--secondary-text-color, #57534E);">${statusText}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;font-size:12px;font-weight:800;">
+                          ${isOffline
+                            ? '<span style="padding:4px 10px;border-radius:999px;background:#F7DEDE;color:#B91C1C;">Offline</span>'
+                            : `<span style="padding:4px 10px;border-radius:999px;background:var(--nl-cream-bg, #F5E6D3);color:#9A4A06;">Solar ${pctSolar}%</span>
+                               <span style="padding:4px 10px;border-radius:999px;background:#DBEAFE;color:#1D4ED8;">Bat ${pctBat}%</span>
+                               <span style="padding:4px 10px;border-radius:999px;background:#F7DEDE;color:#B91C1C;">Grid ${pctGrid}%</span>`
+                          }
+                        </div>
+                      </div>
+
+                      <svg viewBox="0 0 640 264" style="width:100%;height:auto;max-height:255px;overflow:visible;" role="img" aria-label="${statusText}">
+                        <defs>
+                          <marker id="arr-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+                          </marker>
+                          <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+                          </marker>
+                          <marker id="arr-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4D7C5F"/>
+                          </marker>
+                          <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+                          </marker>
+                        </defs>
+
+                        <!-- Center Inverter Hub -->
+                        <circle cx="320" cy="126" r="14" fill="rgba(148,163,184,0.12)" stroke="rgba(148,163,184,0.32)" stroke-width="1.5"/>
+                        <path d="M 322 118 L 315 127 L 320 127 L 318 134 L 325 125 L 320 125 Z" fill="var(--secondary-text-color, #57534E)"/>
+
+                        <!-- Path 1: Solar (Top) -> Hub -->
+                        <path d="M 320 74 L 320 108" class="${cls(solarActive)}" stroke="#D97706" ${solarActive ? 'marker-end="url(#arr-amber)"' : ''}/>
+                        <!-- Path 2: Hub -> Home (Right) -->
+                        <path d="M 336 126 L 496 126" class="${cls(homeActive)}" stroke="${homeStroke}" ${homeActive ? ('marker-end="url(#' + (homeStroke === '#DC2626' ? 'arr-red' : (homeStroke === '#2563EB' ? 'arr-blue' : 'arr-amber')) + ')"') : ''}/>
+                        <!-- Path 3: Grid (Left) <-> Hub -->
+                        <path d="${solarToGridOn ? 'M 304 126 L 144 126' : 'M 140 126 L 302 126'}" class="${cls(gridActive)}" stroke="${solarToGridOn ? '#4D7C5F' : '#DC2626'}" ${gridActive ? ('marker-end="url(#' + (solarToGridOn ? 'arr-green' : 'arr-red') + ')"') : ''}/>
+                        <!-- Path 4: Hub <-> Battery (Bottom Left) -->
+                        <path d="${batToHomeOn ? 'M 218 188 Q 268 164 307 137' : 'M 307 137 Q 268 164 218 188'}" class="${cls(batActive)}" stroke="#2563EB" ${batActive ? 'marker-end="url(#arr-blue)"' : ''}/>
+                        <!-- Path 5: Hub -> Tesla Model Y (Bottom Right) -->
+                        <path d="M 333 137 Q 378 164 422 188" class="${cls(evCharging)}" stroke="${evStroke}" ${evCharging ? ('marker-end="url(#' + (evStroke === '#4D7C5F' ? 'arr-green' : 'arr-blue') + ')"') : ''}/>
+
+                        <!-- NODE 1: SOLAR PV (Minimalist Sun + Angled Solar Array) -->
+                        <g class="flow-node" transform="translate(274, 2)" ${stopEvt} onclick="${moreInfo('sensor.nl_solar_power')}">
+                          <!-- Sun halo -->
+                          <circle cx="62" cy="14" r="7" fill="${pv > 0.05 ? '#F59E0B' : 'rgba(154,74,6,0.28)'}"/>
+                          <g stroke="${pv > 0.05 ? '#D97706' : 'rgba(154,74,6,0.35)'}" stroke-width="1.8" stroke-linecap="round">
+                            <line x1="62" y1="2" x2="62" y2="4"/>
+                            <line x1="72" y1="7" x2="74" y2="5"/>
+                            <line x1="75" y1="14" x2="77" y2="14"/>
+                            <line x1="51" y1="7" x2="49" y2="5"/>
+                          </g>
+                          <!-- Angled Panel -->
+                          <polygon points="22,22 60,22 68,42 14,42" fill="${pv > 0.05 ? 'rgba(217,119,6,0.16)' : 'rgba(120,113,108,0.08)'}" stroke="#9A4A06" stroke-width="2" stroke-linejoin="round"/>
+                          <line x1="18" y1="32" x2="64" y2="32" stroke="#9A4A06" stroke-width="1.3" opacity="0.65"/>
+                          <line x1="34" y1="22" x2="31" y2="42" stroke="#9A4A06" stroke-width="1.3" opacity="0.65"/>
+                          <line x1="48" y1="22" x2="51" y2="42" stroke="#9A4A06" stroke-width="1.3" opacity="0.65"/>
+                          <text x="46" y="57" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9A4A06">SOLAR</text>
+                          <text x="46" y="72" text-anchor="middle" font-size="15" font-weight="900" fill="var(--primary-text-color)">${pvR !== null ? (pv.toFixed(2) + ' kW') : '—'}</text>
+                        </g>
+
+                        <!-- NODE 2: GRID (Minimalist Transmission Pylon) -->
+                        <g class="flow-node" transform="translate(30, 82)" ${stopEvt} onclick="${moreInfo(exp > 0.05 ? 'sensor.nl_grid_export_power' : 'sensor.nl_grid_import_power')}">
+                          <g fill="none" stroke="${gridStroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M 52 8 L 41 44 M 52 8 L 63 44"/>
+                            <line x1="36" y1="18" x2="68" y2="18"/>
+                            <line x1="39" y1="29" x2="65" y2="29"/>
+                            <line x1="44" y1="38" x2="60" y2="38"/>
+                            <line x1="34" y1="44" x2="70" y2="44"/>
+                          </g>
+                          <text x="52" y="61" text-anchor="middle" font-size="11.5" font-weight="800" fill="${gridTextCol}">GRID</text>
+                          <text x="52" y="77" text-anchor="middle" font-size="13.5" font-weight="900" fill="var(--primary-text-color)">${gridLabel}</text>
+                        </g>
+
+                        <!-- NODE 3: HOME LOAD (Minimalist Modern House) -->
+                        <g class="flow-node" transform="translate(508, 82)" ${stopEvt} onclick="${moreInfo('sensor.nl_home_load_power')}">
+                          <path d="M 24 24 L 50 6 L 76 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M 30 22 L 30 43 L 70 43 L 70 22" fill="rgba(148,163,184,0.12)" stroke="var(--primary-text-color, #201E1D)" stroke-width="2" stroke-linejoin="round"/>
+                          <rect x="44" y="30" width="12" height="13" rx="2" fill="rgba(217,119,6,0.28)" stroke="var(--primary-text-color, #201E1D)" stroke-width="1.6"/>
+                          <text x="50" y="61" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--primary-text-color, #201E1D)">HOME</text>
+                          <text x="50" y="77" text-anchor="middle" font-size="15" font-weight="900" fill="var(--primary-text-color)">${ldR !== null ? (ld.toFixed(2) + ' kW') : '—'}</text>
+                        </g>
+
+                        <!-- NODE 4: HOME BATTERY (Minimalist Wall Battery Pack with Live SoC Fill) -->
+                        <g class="flow-node" transform="translate(132, 174)" ${stopEvt} onclick="${navBat}">
+                          <rect x="34" y="3" width="24" height="34" rx="5" fill="rgba(59,130,246,0.12)" stroke="#3B82F6" stroke-width="2"/>
+                          <rect x="41" y="0" width="10" height="3" rx="1.5" fill="#3B82F6"/>
+                          <rect x="38" y="${batFillY + 3}" width="16" height="${batFillH}" rx="2.5" fill="#3B82F6" opacity="0.85"/>
+                          <path d="M 47 13 L 42 21 L 46 21 L 45 27 L 50 19 L 46 19 Z" fill="#FFFFFF"/>
+                          <text x="46" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#3B82F6">BATTERY · ${socR !== null ? (Math.round(soc) + '%') : '—'}</text>
+                          <text x="46" y="70" text-anchor="middle" font-size="14" font-weight="900" fill="var(--primary-text-color)">${batLabel}</text>
+                        </g>
+
+                        <!-- NODE 5: TESLA MODEL Y (Stealth Grey Minimalist Silhouette — Animates When Charging) -->
+                        <g class="flow-node" transform="translate(414, 172)" ${stopEvt} onclick="${navCar}">
+                          ${evCharging ? '<ellipse class="ev-glow" cx="56" cy="24" rx="44" ry="18" fill="rgba(77,124,95,0.22)"/>' : ''}
+                          <!-- Model Y Side Profile (Stealth Grey) -->
+                          <g transform="translate(10, 4)">
+                            <!-- Main body -->
+                            <path d="M 6 24 C 7 18, 13 15, 22 14 L 35 7 C 44 4, 60 4, 70 9 L 83 16 C 89 17, 92 20, 92 24 L 92 27 C 92 29, 90 30, 87 30 L 79 30 C 79 25, 71 25, 71 30 L 25 30 C 25 25, 17 25, 17 30 L 9 30 C 6 30, 5 28, 6 24 Z" fill="#6B7280" stroke="#374151" stroke-width="1.6" stroke-linejoin="round"/>
+                            <!-- Cabin glasshouse -->
+                            <path d="M 27 14 L 37 8.5 C 45 6.5, 58 6.5, 67 10.5 L 74 14.5 Z" fill="#374151" opacity="0.88"/>
+                            <!-- Sleek shoulder highlight -->
+                            <path d="M 16 19 Q 50 17 84 20" fill="none" stroke="#D1D5DB" stroke-width="1.1" opacity="0.7"/>
+                            <!-- Wheels -->
+                            <circle cx="21" cy="30" r="6" fill="#1F2937" stroke="#E5E7EB" stroke-width="1.2"/>
+                            <circle cx="21" cy="30" r="2.2" fill="#9CA3AF"/>
+                            <circle cx="75" cy="30" r="6" fill="#1F2937" stroke="#E5E7EB" stroke-width="1.2"/>
+                            <circle cx="75" cy="30" r="2.2" fill="#9CA3AF"/>
+                            <!-- Rear charge port indicator (left/rear of car) -->
+                            <circle cx="11" cy="18" r="2.6" fill="${evCharging ? '#22C55E' : (evPlugged ? '#2563EB' : '#9CA3AF')}"/>
+                          </g>
+                          <text x="56" y="56" text-anchor="middle" font-size="11.5" font-weight="800" fill="${evCharging ? '#3D8B5B' : 'var(--secondary-text-color, #57534E)'}">MODEL Y · ${evSocStr}</text>
+                          <text x="56" y="72" text-anchor="middle" font-size="14" font-weight="900" fill="var(--primary-text-color)">${evLabel}</text>
+                        </g>
+                      </svg>
+                    </div>
+                  `;
+                ]]]
+
+          # Monthly Summary & Solar Forecast Card (Unified Palette + Separated Forecast)
+          - type: custom:button-card
+            entity: sensor.monthly_solar_production
+            triggers_update:
+              - sensor.monthly_solar_production
+              - sensor.monthly_energy_import_offpeak
+              - sensor.monthly_energy_import_peak
+              - sensor.monthly_energy_export
+              - sensor.monthly_battery_charge_energy_offpeak
+              - sensor.monthly_battery_charge_energy_peak
+              - sensor.monthly_battery_discharge_energy
+              - sensor.monthly_house_consumption
+              - sensor.energy_bill_mtd
+              - sensor.energy_bill_projected_monthly
+              - sensor.energy_monthly_savings
+              - sensor.energy_production_today_remaining
+              - sensor.energy_production_tomorrow
+              - sensor.weather_forecast_rain_today
+              - sensor.weather_forecast_rain_tomorrow
+            show_name: false
+            show_state: false
+            show_icon: false
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 18px 20px
+                - background: var(--ha-card-background, #F2EEE6)
+                - border: 1px solid var(--ha-card-border-color)
+                - box-shadow: var(--ha-card-box-shadow, 0 2px 8px rgba(28, 25, 23, 0.04))
+                - height: 100%
+                - min-height: 300px
+              grid:
+                - grid-template-areas: '"summary"'
+                - grid-template-columns: 1fr
+                - grid-template-rows: 1fr
+            custom_fields:
+              summary: |
+                [[[
+                  var raw = (eid) => {
+                    var s = states[eid];
+                    return (s && !['unknown','unavailable'].includes(s.state)) ? parseFloat(s.state) : null;
+                  };
+                  var monthName = new Date().toLocaleDateString('en-AU', { month: 'long' }).toUpperCase();
+                  var mSolar = raw('sensor.monthly_solar_production') ?? 0;
+                  var mImp = (raw('sensor.monthly_energy_import_offpeak') ?? 0) + (raw('sensor.monthly_energy_import_peak') ?? 0);
+                  var mExp = raw('sensor.monthly_energy_export') ?? 0;
+                  var mBatIn = (raw('sensor.monthly_battery_charge_energy_offpeak') ?? 0) + (raw('sensor.monthly_battery_charge_energy_peak') ?? 0);
+                  var mBatOut = raw('sensor.monthly_battery_discharge_energy') ?? 0;
+                  var mLoad = raw('sensor.monthly_house_consumption') ?? 0;
+                  var mtdBill = raw('sensor.energy_bill_mtd');
+                  var projBill = raw('sensor.energy_bill_projected_monthly');
+                  var savings = raw('sensor.energy_monthly_savings');
+
+                  var fcRem = raw('sensor.energy_production_today_remaining') ?? 0;
+                  var fcTmrw = raw('sensor.energy_production_tomorrow') ?? 0;
+                  var rain0 = (raw('sensor.weather_forecast_rain_today') ?? 0).toFixed(0);
+                  var rain1 = (raw('sensor.weather_forecast_rain_tomorrow') ?? 0).toFixed(0);
+
+                  var selfMixPct = mLoad > 1
+                    ? Math.max(0, Math.min(100, Math.round(((mLoad - mImp) / mLoad) * 100)))
+                    : 100;
+                  var gridMixPct = 100 - selfMixPct;
+
+                  var row = (dot, label, value, suffix) => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--divider-color, rgba(148,163,184,0.16));font-size:13px;">
+                      <span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--secondary-text-color, #57534E);">
+                        <span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0;"></span>
+                        ${label}
+                      </span>
+                      <span style="font-weight:800;color:var(--primary-text-color);">${value} <span style="font-size:11.5px;font-weight:600;color:var(--secondary-text-color, #57534E);">${suffix || ''}</span></span>
+                    </div>
+                  `;
+
+                  return `
+                    <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;width:100%;gap:10px;text-align:left;font-variant-numeric:tabular-nums;">
+                      <div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                          <span style="font-size:12px;font-weight:800;letter-spacing:0.05em;color:#3D8B5B;">${monthName}</span>
+                          <span style="font-size:12px;font-weight:700;color:var(--secondary-text-color, #57534E);">Proj. ${projBill !== null ? ('$' + projBill.toFixed(0) + '/mo') : '—'}</span>
+                        </div>
+                        ${row('#F59E0B', 'Solar produced', mSolar.toFixed(1), 'kWh')}
+                        ${row('#EF4444', 'Grid import', mImp.toFixed(1), 'kWh')}
+                        ${row('#3D8B5B', 'Grid export', mExp.toFixed(1), 'kWh')}
+                        ${row('#3B82F6', 'Battery out / in', Math.round(mBatOut) + ' / ' + Math.round(mBatIn), 'kWh')}
+
+                        <div style="margin-top:8px;margin-bottom:2px;font-size:11.5px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;color:#D97706;">Solar Forecast</div>
+                        ${row('#F59E0B', 'Today remaining', fcRem.toFixed(1) + ' kWh', '· ' + rain0 + 'mm')}
+                        ${row('#D97706', 'Tomorrow', fcTmrw.toFixed(1) + ' kWh', '· ' + rain1 + 'mm')}
+                      </div>
+
+                      <div style="display:flex;flex-direction:column;gap:5px;">
+                        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+                          <span style="color:var(--secondary-text-color, #57534E);">Energy mix</span>
+                          <span><span style="color:#3D8B5B;">Self-Powered ${selfMixPct}%</span> · <span style="color:#EF4444;">Grid ${gridMixPct}%</span></span>
+                        </div>
+                        <div style="width:100%;height:7px;border-radius:999px;overflow:hidden;display:flex;background:rgba(148,163,184,0.2);">
+                          <div style="width:${selfMixPct}%;background:#3D8B5B;"></div>
+                          <div style="width:${gridMixPct}%;background:#EF4444;"></div>
+                        </div>
+                      </div>
+
+                      <div style="display:flex;align-items:flex-end;justify-content:space-between;padding-top:4px;">
+                        <div style="display:flex;flex-direction:column;">
+                          <span style="font-size:11.5px;font-weight:800;letter-spacing:0.04em;color:var(--secondary-text-color, #57534E);">MTD BILL</span>
+                          <span style="font-size:24px;font-weight:900;line-height:1.05;color:var(--primary-text-color);">${mtdBill !== null ? ('$' + mtdBill.toFixed(2)) : '—'}</span>
+                        </div>
+                        <div style="display:flex;flex-direction:column;text-align:right;">
+                          <span style="font-size:11.5px;font-weight:800;letter-spacing:0.04em;color:#3D8B5B;">MONTHLY SAVING</span>
+                          <span style="font-size:24px;font-weight:900;line-height:1.05;color:#3D8B5B;">${savings !== null ? ('$' + savings.toFixed(0)) : '—'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: more-info
+              entity: sensor.energy_bill_mtd
+
+      # ── Row 4: Last 14 Days Bar Chart + Power Today (ApexCharts) ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              align-items: stretch !important;
+            }
+            #root > hui-card:nth-of-type(1) > * {
+              flex: 1.15 1 0 !important;
+              min-width: 0 !important;
+            }
+            #root > hui-card:nth-of-type(2) > * {
+              flex: 1 1 0 !important;
+              min-width: 0 !important;
+            }
+            @media (max-width: 900px) {
+              #root {
+                flex-direction: column !important;
+                gap: 12px !important;
+              }
+              #root > hui-card:nth-of-type(1),
+              #root > hui-card:nth-of-type(2),
+              #root > hui-card:nth-of-type(1) > *,
+              #root > hui-card:nth-of-type(2) > * {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+            }
+        cards:
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Last 14 Days ($ Net)
+              show_states: true
+              colorize_states: true
+            graph_span: 14d
+            span:
+              end: day
+            yaxis:
+              - decimals: 2
+                apex_config:
+                  tickAmount: 4
+                  labels:
+                    style:
+                      colors: "var(--secondary-text-color, #94A3B8)"
+                      fontSize: "11px"
+            apex_config:
+              chart:
+                height: 225
+                background: transparent
+                toolbar:
+                  show: false
+                fontFamily: "Figtree, system-ui, sans-serif"
+              plotOptions:
+                bar:
+                  borderRadius: 6
+                  columnWidth: "62%"
+              grid:
+                borderColor: "rgba(148, 163, 184, 0.18)"
+                strokeDashArray: 3
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                labels:
+                  format: "d MMM"
+                  style:
+                    colors: "var(--secondary-text-color, #94A3B8)"
+                    fontSize: "11px"
+              legend:
+                show: true
+                position: top
+                horizontalAlign: right
+                fontSize: "12px"
+                fontWeight: 700
+                labels:
+                  colors: "var(--primary-text-color)"
+                markers:
+                  radius: 6
+              tooltip:
+                shared: true
+                intersect: false
+            series:
+              - entity: sensor.energy_net_cost_14d
+                name: 14-Day Total
+                unit: " AUD"
+                color: "#C67139"
+                float_precision: 2
+                show:
+                  in_chart: false
+                  in_header: raw
+                  in_legend: false
+              - entity: sensor.energy_cost_today
+                name: Net Cost ($)
+                unit: " AUD"
+                type: column
+                color: "#C67139"
+                show:
+                  in_header: false
+                statistics:
+                  type: state
+                  period: day
+                  align: middle
+              - entity: sensor.daily_energy_export
+                name: Export Earned ($)
+                unit: " AUD"
+                type: column
+                color: "#4D7C5F"
+                show:
+                  in_header: false
+                statistics:
+                  type: change
+                  period: day
+                  align: middle
+                transform: "return x < 0 ? 0 : +(x * 0.04).toFixed(2);"
+            card_mod:
+              style: |
+                ha-card {
+                  border-radius: 20px !important;
+                  background: var(--ha-card-background, #F2EEE6) !important;
+                  border: 1px solid var(--ha-card-border-color, rgba(32, 30, 29, 0.08)) !important;
+                  box-shadow: var(--ha-card-box-shadow, 0 2px 8px rgba(28, 25, 23, 0.04)) !important;
+                  padding: 6px 12px 4px 12px !important;
+                }
+                #header__title {
+                  font-size: 16px !important;
+                  font-weight: 800 !important;
+                  color: var(--primary-text-color) !important;
+                }
+                .apexcharts-legend-text {
+                  color: var(--primary-text-color) !important;
+                }
+                .apexcharts-xaxis-label,
+                .apexcharts-yaxis-label {
+                  fill: var(--secondary-text-color) !important;
+                }
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Power Today (kW)
+              show_states: false
+            graph_span: 24h
+            span:
+              start: day
+            now:
+              show: true
+              color: "#94A3B8"
+            yaxis:
+              - min: 0
+                decimals: 1
+                apex_config:
+                  tickAmount: 4
+                  labels:
+                    style:
+                      colors: "var(--secondary-text-color, #94A3B8)"
+                      fontSize: "11px"
+            apex_config:
+              chart:
+                height: 225
+                background: transparent
+                toolbar:
+                  show: false
+                fontFamily: "Figtree, system-ui, sans-serif"
+              stroke:
+                curve: smooth
+              grid:
+                borderColor: "rgba(148, 163, 184, 0.18)"
+                strokeDashArray: 3
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                labels:
+                  format: "HH:mm"
+                  style:
+                    colors: "var(--secondary-text-color, #94A3B8)"
+                    fontSize: "11px"
+              legend:
+                position: top
+                horizontalAlign: right
+                fontSize: "12px"
+                fontWeight: 700
+                labels:
+                  colors: "var(--primary-text-color)"
+                markers:
+                  radius: 6
+              tooltip:
+                shared: true
+                x:
+                  format: "HH:mm"
+            series:
+              - entity: sensor.nl_solar_power
+                name: Solar
+                type: area
+                color: "#F59E0B"
+                opacity: 0.16
+                stroke_width: 2.2
+                group_by:
+                  func: avg
+                  duration: 5min
+              - entity: sensor.nl_home_load_power
+                name: Home
+                type: line
+                color: "#94A3B8"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 5min
+              - entity: sensor.nl_grid_import_power
+                name: Grid Import
+                type: area
+                color: "#EF4444"
+                opacity: 0.12
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 5min
+              - entity: sensor.nl_battery_charge_power
+                name: Bat +
+                type: line
+                color: "#3B82F6"
+                stroke_width: 2
+                group_by:
+                  func: avg
+                  duration: 5min
+              - entity: sensor.nl_battery_discharge_power
+                name: Bat -
+                type: line
+                color: "#60A5FA"
+                stroke_width: 1.8
+                group_by:
+                  func: avg
+                  duration: 5min
+            card_mod:
+              style: |
+                ha-card {
+                  border-radius: 20px !important;
+                  background: var(--ha-card-background, #F2EEE6) !important;
+                  border: 1px solid var(--ha-card-border-color, rgba(32, 30, 29, 0.08)) !important;
+                  box-shadow: var(--ha-card-box-shadow, 0 2px 8px rgba(28, 25, 23, 0.04)) !important;
+                  padding: 6px 12px 4px 12px !important;
+                }
+                #header__title {
+                  font-size: 16px !important;
+                  font-weight: 800 !important;
+                  color: var(--primary-text-color) !important;
+                }
+                .apexcharts-legend-text {
+                  color: var(--primary-text-color) !important;
+                }
+                .apexcharts-xaxis-label,
+                .apexcharts-yaxis-label {
+                  fill: var(--secondary-text-color) !important;
+                }

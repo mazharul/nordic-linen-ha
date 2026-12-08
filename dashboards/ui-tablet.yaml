@@ -1,0 +1,16 @@
+title: Panel
+kiosk_mode:
+  hide_header: true
+  hide_sidebar: true
+views:
+  - !include views/01_home.yaml
+  - !include views/02_climate.yaml
+  - !include views/03_vacuum.yaml
+  - !include views/04_car.yaml
+  - !include views/05_cameras.yaml
+  - !include views/06_media.yaml
+  - !include views/07_doorbell.yaml
+  - !include views/08_doorbell_history.yaml
+  - !include views/09_solar.yaml
+  - !include views/10_battery.yaml
+  - !include views/11_energy_insights.yaml

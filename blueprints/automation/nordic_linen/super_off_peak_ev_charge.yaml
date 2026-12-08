@@ -1,0 +1,139 @@
+blueprint:
+  name: "Nordic Linen: Super Off-Peak EV Charge + Home Battery Lock"
+  description: >
+    Starts EV charging during your cheap overnight tariff window while locking
+    your home battery in Backup mode so the car draws strictly from cheap grid
+    power instead of draining your house battery. Stops 5 minutes before peak
+    and restores SelfUse automatically.
+  domain: automation
+  input:
+    arm_switch:
+      name: Night Charge Arm Switch
+      description: Input boolean used to arm overnight EV charging
+      selector:
+        entity:
+          domain: input_boolean
+    ev_charge_switch:
+      name: EV Charge Switch
+      selector:
+        entity:
+          domain: switch
+    ev_cable_sensor:
+      name: EV Charge Cable Connected Sensor
+      selector:
+        entity:
+          domain: binary_sensor
+    ev_charge_current:
+      name: EV Charge Current Entity (Optional)
+      default: ""
+      selector:
+        entity:
+          domain: number
+    charge_amps:
+      name: Target Charge Current (A)
+      default: 16
+      selector:
+        number:
+          min: 6
+          max: 32
+          unit_of_measurement: "A"
+    battery_work_mode:
+      name: Inverter / Battery Work Mode Select
+      selector:
+        entity:
+          domain: select
+    backup_option:
+      name: Backup Mode Option Name
+      default: "Backup"
+      selector:
+        text: {}
+    self_use_option:
+      name: Normal Self-Use Mode Option Name
+      default: "SelfUse"
+      selector:
+        text: {}
+    window_start:
+      name: Super Off-Peak Window Start
+      default: "00:00:00"
+      selector:
+        time: {}
+    window_stop:
+      name: Safety Stop Time (5 min before peak)
+      default: "05:55:00"
+      selector:
+        time: {}
+
+mode: single
+
+variables:
+  current_entity: !input ev_charge_current
+
+trigger:
+  - platform: time
+    at: !input window_start
+    id: start
+  - platform: state
+    entity_id: !input arm_switch
+    to: "on"
+    id: start
+  - platform: state
+    entity_id: !input ev_cable_sensor
+    to: "on"
+    id: start
+  - platform: time
+    at: !input window_stop
+    id: stop
+  - platform: state
+    entity_id: !input arm_switch
+    to: "off"
+    id: stop
+
+action:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: start
+          - condition: state
+            entity_id: !input arm_switch
+            state: "on"
+          - condition: state
+            entity_id: !input ev_cable_sensor
+            state: "on"
+          - condition: time
+            after: !input window_start
+            before: !input window_stop
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: !input battery_work_mode
+            data:
+              option: !input backup_option
+          - if:
+              - condition: template
+                value_template: "{{ current_entity | string | length > 0 }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input ev_charge_current
+                data:
+                  value: !input charge_amps
+          - action: switch.turn_on
+            target:
+              entity_id: !input ev_charge_switch
+      - conditions:
+          - condition: trigger
+            id: stop
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input ev_charge_switch
+            continue_on_error: true
+          - action: select.select_option
+            target:
+              entity_id: !input battery_work_mode
+            data:
+              option: !input self_use_option
+            continue_on_error: true
+          - action: input_boolean.turn_off
+            target:
+              entity_id: !input arm_switch

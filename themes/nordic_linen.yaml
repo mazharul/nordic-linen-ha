@@ -1,0 +1,211 @@
+# ── Nordic Linen & Honey Sage (Primary Active Theme — Day / Night) ─────────
+# Warm Scandinavian tactile palette used across all devices (/tablet-panel/home).
+# Custom --nl-* tokens keep Day mode pixel-identical while adapting every card,
+# pill, badge, and inline SVG cleanly to warm charcoal in Night mode.
+
+nordic-linen:
+  modes:
+    light:
+      primary-color: "#D97706"
+      accent-color: "#4D7C5F"
+
+      primary-background-color: "#FBF9F5"
+      secondary-background-color: "#F4EFE6"
+      divider-color: "rgba(28, 25, 23, 0.10)"
+      app-header-background-color: "#FBF9F5"
+      app-header-text-color: "#201E1D"
+      lovelace-background: "#FBF9F5"
+      ha-section-background-color: "#FBF9F5"
+
+      card-background-color: "#F2EEE6"
+      ha-card-background: "#F2EEE6"
+      ha-card-border-color: "rgba(32, 30, 29, 0.08)"
+      ha-card-border-width: "1px"
+      ha-card-border-radius: "26px"
+      ha-card-box-shadow: "0 2px 10px rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.04)"
+
+      primary-text-color: "#201E1D"
+      secondary-text-color: "#6B655D"
+      text-primary-color: "#201E1D"
+      disabled-text-color: "#A8A29E"
+
+      state-icon-color: "#6B655D"
+      state-icon-active-color: "#D97706"
+      paper-item-icon-color: "#6B655D"
+      paper-item-icon-active-color: "#D97706"
+
+      mush-chip-border-radius: "9999px"
+      mush-control-border-radius: "18px"
+      chip-border-radius: "9999px"
+
+      # Semantic Nordic Linen tokens (Light / Day)
+      nl-surface: "#FFFDF9"
+      nl-surface-elevated: "#FFFFFF"
+      nl-pill-bg: "#F5EAD8"
+      nl-cream-bg: "#F5E6D3"
+      nl-border-warm: "#EBDDC5"
+      nl-border-stone: "#DCD3C4"
+      nl-border: "rgba(32, 30, 29, 0.08)"
+      nl-border-subtle: "rgba(32, 30, 29, 0.06)"
+      nl-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+      nl-rain-pill-bg: "#E0F2FE"
+      nl-rain-pill-fg: "#0284C7"
+      nl-accent-warm: "#C2410C"
+      nl-danger-bg: "#FEE2E2"
+      nl-danger-fg: "#B91C1C"
+
+    dark:
+      primary-color: "#F59E0B"
+      accent-color: "#6BA37D"
+
+      primary-background-color: "#161513"
+      secondary-background-color: "#1E1C1A"
+      divider-color: "rgba(237, 234, 227, 0.10)"
+      app-header-background-color: "#161513"
+      app-header-text-color: "#EDEAE3"
+      lovelace-background: "#161513"
+      ha-section-background-color: "#161513"
+
+      card-background-color: "#22201D"
+      ha-card-background: "#22201D"
+      ha-card-border-color: "rgba(237, 234, 227, 0.09)"
+      ha-card-border-width: "1px"
+      ha-card-border-radius: "26px"
+      ha-card-box-shadow: "0 4px 20px rgba(0, 0, 0, 0.55)"
+
+      primary-text-color: "#EDEAE3"
+      secondary-text-color: "#A8A298"
+      text-primary-color: "#EDEAE3"
+      disabled-text-color: "#615C53"
+
+      state-icon-color: "#A8A298"
+      state-icon-active-color: "#F59E0B"
+      paper-item-icon-color: "#A8A298"
+      paper-item-icon-active-color: "#F59E0B"
+
+      mush-chip-border-radius: "9999px"
+      mush-control-border-radius: "18px"
+      chip-border-radius: "9999px"
+
+      # Semantic Nordic Linen tokens (Dark / Night)
+      nl-surface: "#23211E"
+      nl-surface-elevated: "#2C2925"
+      nl-pill-bg: "#332E28"
+      nl-cream-bg: "#302B25"
+      nl-border-warm: "#3C362E"
+      nl-border-stone: "#3E3932"
+      nl-border: "rgba(237, 234, 227, 0.10)"
+      nl-border-subtle: "rgba(237, 234, 227, 0.07)"
+      nl-shadow: "0 4px 16px rgba(0, 0, 0, 0.45)"
+      nl-rain-pill-bg: "rgba(56, 189, 248, 0.16)"
+      nl-rain-pill-fg: "#38BDF8"
+      nl-accent-warm: "#FB923C"
+      nl-danger-bg: "rgba(239, 68, 68, 0.18)"
+      nl-danger-fg: "#FCA5A5"
+
+# Dedicated single-mode variants so HA's backend theme automation can force
+# Day or Night uniformly across all devices regardless of each device's OS mode.
+nordic-linen-light:
+  modes:
+    light:
+      primary-color: "#D97706"
+      accent-color: "#4D7C5F"
+
+      primary-background-color: "#FBF9F5"
+      secondary-background-color: "#F4EFE6"
+      divider-color: "rgba(28, 25, 23, 0.10)"
+      app-header-background-color: "#FBF9F5"
+      app-header-text-color: "#201E1D"
+      lovelace-background: "#FBF9F5"
+      ha-section-background-color: "#FBF9F5"
+
+      card-background-color: "#F2EEE6"
+      ha-card-background: "#F2EEE6"
+      ha-card-border-color: "rgba(32, 30, 29, 0.08)"
+      ha-card-border-width: "1px"
+      ha-card-border-radius: "26px"
+      ha-card-box-shadow: "0 2px 10px rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.04)"
+
+      primary-text-color: "#201E1D"
+      secondary-text-color: "#6B655D"
+      text-primary-color: "#201E1D"
+      disabled-text-color: "#A8A29E"
+
+      state-icon-color: "#6B655D"
+      state-icon-active-color: "#D97706"
+      paper-item-icon-color: "#6B655D"
+      paper-item-icon-active-color: "#D97706"
+
+      mush-chip-border-radius: "9999px"
+      mush-control-border-radius: "18px"
+      chip-border-radius: "9999px"
+
+      nl-surface: "#FFFDF9"
+      nl-surface-elevated: "#FFFFFF"
+      nl-pill-bg: "#F5EAD8"
+      nl-cream-bg: "#F5E6D3"
+      nl-border-warm: "#EBDDC5"
+      nl-border-stone: "#DCD3C4"
+      nl-border: "rgba(32, 30, 29, 0.08)"
+      nl-border-subtle: "rgba(32, 30, 29, 0.06)"
+      nl-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+      nl-rain-pill-bg: "#E0F2FE"
+      nl-rain-pill-fg: "#0284C7"
+      nl-accent-warm: "#C2410C"
+      nl-danger-bg: "#FEE2E2"
+      nl-danger-fg: "#B91C1C"
+
+nordic-linen-dark:
+  modes:
+    dark:
+      primary-color: "#F59E0B"
+      accent-color: "#6BA37D"
+
+      primary-background-color: "#161513"
+      secondary-background-color: "#1E1C1A"
+      divider-color: "rgba(237, 234, 227, 0.10)"
+      app-header-background-color: "#161513"
+      app-header-text-color: "#EDEAE3"
+      lovelace-background: "#161513"
+      ha-section-background-color: "#161513"
+
+      card-background-color: "#22201D"
+      ha-card-background: "#22201D"
+      ha-card-border-color: "rgba(237, 234, 227, 0.09)"
+      ha-card-border-width: "1px"
+      ha-card-border-radius: "26px"
+      ha-card-box-shadow: "0 4px 20px rgba(0, 0, 0, 0.55)"
+
+      primary-text-color: "#EDEAE3"
+      secondary-text-color: "#A8A298"
+      text-primary-color: "#EDEAE3"
+      disabled-text-color: "#615C53"
+
+      state-icon-color: "#A8A298"
+      state-icon-active-color: "#F59E0B"
+      paper-item-icon-color: "#A8A298"
+      paper-item-icon-active-color: "#F59E0B"
+
+      mush-chip-border-radius: "9999px"
+      mush-control-border-radius: "18px"
+      chip-border-radius: "9999px"
+
+      nl-surface: "#23211E"
+      nl-surface-elevated: "#2C2925"
+      nl-pill-bg: "#332E28"
+      nl-cream-bg: "#302B25"
+      nl-border-warm: "#3C362E"
+      nl-border-stone: "#3E3932"
+      nl-border: "rgba(237, 234, 227, 0.10)"
+      nl-border-subtle: "rgba(237, 234, 227, 0.07)"
+      nl-shadow: "0 4px 16px rgba(0, 0, 0, 0.45)"
+      nl-rain-pill-bg: "rgba(56, 189, 248, 0.16)"
+      nl-rain-pill-fg: "#38BDF8"
+      nl-accent-warm: "#FB923C"
+      nl-danger-bg: "rgba(239, 68, 68, 0.18)"
+      nl-danger-fg: "#FCA5A5"
+
+# ── Dormant Themes (preserved in git history; disabled for now) ────────────
+# Unused themes (panel-light, stitch-luxury-light, stitch-nocturne-dark,
+# stitch-luxury) were parked to keep all devices cleanly on Nordic Linen.
+# Restore from git commit `a6b3290` if ever needed again.

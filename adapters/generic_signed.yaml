@@ -1,0 +1,103 @@
+# ── Adapter Preset: Signed-Power Inverters (Powerwall / Sungrow / Fronius / GoodWe) ──
+# Copy to `packages/energy_adapter.yaml` and replace the source entity IDs below.
+# Automatically converts Watts -> kW when unit_of_measurement is "W", and splits
+# signed battery/grid power (+ import / - export, + discharge / - charge) into
+# clean non-negative canonical sensors.
+
+template:
+  - sensor:
+      - name: "NL Solar Power"
+        unique_id: nl_solar_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: >-
+          {% set e = 'sensor.your_solar_power' %}
+          {% set v = states(e) | float(0) %}
+          {% set u = state_attr(e, 'unit_of_measurement') | default('kW', true) %}
+          {{ ([0, v / 1000.0 if u == 'W' else v] | max) | round(3) }}
+
+      - name: "NL Home Load Power"
+        unique_id: nl_home_load_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: >-
+          {% set e = 'sensor.your_home_load_power' %}
+          {% set v = states(e) | float(0) %}
+          {% set u = state_attr(e, 'unit_of_measurement') | default('kW', true) %}
+          {{ ([0, v / 1000.0 if u == 'W' else v] | max) | round(3) }}
+
+      - name: "NL Grid Import Power"
+        unique_id: nl_grid_import_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: >-
+          {% set e = 'sensor.your_grid_power' %}
+          {% set v = states(e) | float(0) %}
+          {% set u = state_attr(e, 'unit_of_measurement') | default('kW', true) %}
+          {% set kw = v / 1000.0 if u == 'W' else v %}
+          {{ ([0, kw] | max) | round(3) }}
+
+      - name: "NL Grid Export Power"
+        unique_id: nl_grid_export_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: >-
+          {% set e = 'sensor.your_grid_power' %}
+          {% set v = states(e) | float(0) %}
+          {% set u = state_attr(e, 'unit_of_measurement') | default('kW', true) %}
+          {% set kw = v / 1000.0 if u == 'W' else v %}
+          {{ ([0, -kw] | max) | round(3) }}
+
+      - name: "NL Battery SoC"
+        unique_id: nl_battery_soc
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ states('sensor.your_battery_soc') | float(0) | round(1) }}"
+
+      # Convention below assumes negative = charging, positive = discharging
+      # (Tesla Powerwall / Fronius default). Swap signs if your inverter is reversed.
+      - name: "NL Battery Charge Power"
+        unique_id: nl_battery_charge_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: >-
+          {% set e = 'sensor.your_battery_power' %}
+          {% set v = states(e) | float(0) %}
+          {% set u = state_attr(e, 'unit_of_measurement') | default('kW', true) %}
+          {% set kw = v / 1000.0 if u == 'W' else v %}
+          {{ ([0, -kw] | max) | round(3) }}
+
+      - name: "NL Battery Discharge Power"
+        unique_id: nl_battery_discharge_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: >-
+          {% set e = 'sensor.your_battery_power' %}
+          {% set v = states(e) | float(0) %}
+          {% set u = state_attr(e, 'unit_of_measurement') | default('kW', true) %}
+          {% set kw = v / 1000.0 if u == 'W' else v %}
+          {{ ([0, kw] | max) | round(3) }}
+
+      - name: "NL Battery Capacity"
+        unique_id: nl_battery_capacity
+        unit_of_measurement: "kWh"
+        device_class: energy_storage
+        state: "13.5"
+
+      - name: "NL Battery SoH"
+        unique_id: nl_battery_soh
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: "{{ states('sensor.your_battery_soh') | float(100) | round(0) }}"
+
+      - name: "NL Battery Work Mode"
+        unique_id: nl_battery_work_mode
+        icon: mdi:battery-sync
+        state: "{{ states('select.your_battery_operation_mode') | default('SelfUse', true) }}"

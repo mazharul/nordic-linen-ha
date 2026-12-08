@@ -1,0 +1,69 @@
+blueprint:
+  name: "Nordic Linen: BOM Weather Warning Push Alert"
+  description: >
+    Sends a phone notification whenever the Australian Bureau of Meteorology
+    (BOM) issues a new weather warning (Heatwave, Severe Thunderstorm, Fire
+    Weather, Flood) plus a morning reminder while a major warning remains active.
+  domain: automation
+  input:
+    bom_warnings_sensor:
+      name: BOM Warnings Sensor
+      description: e.g., sensor.your_suburb_warnings from the BOM integration
+      selector:
+        entity:
+          domain: sensor
+    max_temp_sensor:
+      name: Today Max Temp Sensor (Optional)
+      default: ""
+      selector:
+        entity:
+          domain: sensor
+    morning_reminder_time:
+      name: Morning Reminder Time
+      default: "07:30:00"
+      selector:
+        time: {}
+    notify_device:
+      name: Mobile App Device to Notify
+      selector:
+        device:
+          integration: mobile_app
+
+mode: single
+
+variables:
+  warn_ent: !input bom_warnings_sensor
+  temp_ent: !input max_temp_sensor
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input bom_warnings_sensor
+    above: 0
+    id: new_warning
+  - platform: time
+    at: !input morning_reminder_time
+    id: morning
+
+condition:
+  - condition: numeric_state
+    entity_id: !input bom_warnings_sensor
+    above: 0
+
+action:
+  - variables:
+      wlist: >-
+        {% set w = state_attr(warn_ent, 'warnings') %}
+        {{ w if w is iterable and w is not string else [] }}
+      headline: >-
+        {{ wlist[0].title if (wlist | length > 0 and wlist[0].title is defined) else 'BOM Weather Warning Active' }}
+      temp_suffix: >-
+        {% if temp_ent | string | length > 0 and states(temp_ent) not in ['unknown', 'unavailable', 'none', ''] %}
+          Peak {{ states(temp_ent) | float(0) | round(0) }}°C today.
+        {% else %}
+          ""
+        {% endif %}
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "⚠️ BOM Weather Warning"
+    message: "{{ headline }}. {{ temp_suffix }}"

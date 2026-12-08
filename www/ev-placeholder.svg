@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" fill="none" role="img" aria-label="Electric Vehicle Placeholder">
+  <defs>
+    <linearGradient id="bodyGrad" x1="80" y1="70" x2="560" y2="195" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D8D2C8"/>
+      <stop offset="55%" stop-color="#B9B1A5"/>
+      <stop offset="100%" stop-color="#8F877B"/>
+    </linearGradient>
+    <linearGradient id="glassGrad" x1="210" y1="76" x2="430" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2B3038"/>
+      <stop offset="100%" stop-color="#4A525E"/>
+    </linearGradient>
+    <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1A1816" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#1A1816" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Ground shadow -->
+  <ellipse cx="320" cy="212" rx="255" ry="18" fill="url(#shadowGrad)"/>
+  <!-- Main crossover/sedan body silhouette -->
+  <path d="M88 178 C84 156 96 138 124 128 L188 114 C228 82 280 68 344 68 C406 68 456 84 504 114 L544 122 C564 127 574 142 574 162 C574 176 565 186 550 188 L522 188 C518 160 494 140 464 140 C434 140 410 160 406 188 L234 188 C230 160 206 140 176 140 C146 140 122 160 118 188 L98 188 C91 188 89 184 88 178 Z" fill="url(#bodyGrad)" stroke="#6F675C" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Greenhouse windows -->
+  <path d="M210 116 C244 88 286 78 342 78 C394 78 438 90 476 116 L456 122 L212 122 Z" fill="url(#glassGrad)"/>
+  <line x1="336" y1="79" x2="328" y2="122" stroke="#8F877B" stroke-width="3"/>
+  <!-- Subtle shoulder highlight -->
+  <path d="M132 138 C230 132 415 130 546 136" stroke="#F7F4EE" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>
+  <!-- Headlight & taillight accents -->
+  <path d="M98 148 L128 142 C126 150 118 154 102 154 Z" fill="#F8FAFC" fill-opacity="0.9"/>
+  <path d="M558 138 L571 144 C571 151 566 154 554 152 Z" fill="#DC2626" fill-opacity="0.85"/>
+  <!-- Front wheel -->
+  <circle cx="176" cy="186" r="36" fill="#232220" stroke="#3F3C38" stroke-width="3"/>
+  <circle cx="176" cy="186" r="21" fill="#A69F95" stroke="#57524B" stroke-width="2"/>
+  <circle cx="176" cy="186" r="7" fill="#2B2927"/>
+  <!-- Rear wheel -->
+  <circle cx="464" cy="186" r="36" fill="#232220" stroke="#3F3C38" stroke-width="3"/>
+  <circle cx="464" cy="186" r="21" fill="#A69F95" stroke="#57524B" stroke-width="2"/>
+  <circle cx="464" cy="186" r="7" fill="#2B2927"/>
+</svg>

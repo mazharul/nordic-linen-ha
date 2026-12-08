@@ -1,0 +1,468 @@
+title: Media
+path: media
+icon: mdi:television-play
+panel: true
+cards:
+  # ── Level 1: Outer Vertical Wrapper (Nordic Linen Theme) ──
+  - type: vertical-stack
+    card_mod:
+      style: |
+        @import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700;800&display=swap');
+        :host {
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          min-height: 100vh !important;
+        }
+        #root {
+          width: 100% !important;
+          max-width: 1160px !important;
+          margin: 0 auto !important;
+          padding: 8px 12px 24px 12px !important;
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          box-sizing: border-box !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 12px !important;
+          min-height: 100vh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+    cards:
+      # ── Row 1: Top Navigation, Status & Quick Action Bar ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              gap: 8px !important;
+              align-items: center !important;
+              height: auto !important;
+              min-height: 42px !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 auto !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+        cards:
+          # [ ← Home ] Pill
+          - type: custom:button-card
+            show_name: false
+            show_icon: false
+            show_state: false
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                - cursor: pointer
+              grid:
+                - grid-template-areas: '"btn"'
+                - grid-template-columns: 1fr
+            custom_fields:
+              btn: |
+                [[[
+                  return `
+                    <div style="display:flex;align-items:center;gap:6px;height:100%;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                      </svg>
+                      <span style="font-family:'Figtree',sans-serif;font-weight:700;font-size:13px;color:var(--primary-text-color, #201E1D);">Home</span>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/home
+
+          # Master Media Status Bar
+          - type: custom:button-card
+            show_name: false
+            show_state: false
+            show_icon: false
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+              grid:
+                - grid-template-areas: '"bar"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                bar:
+                  - width: 100%
+                  - justify-self: stretch
+            custom_fields:
+              bar: |
+                [[[
+                  const frame = states['media_player.living_room_android_tv'];
+                  const tv = states['media_player.living_room_tv'];
+                  const isTvOn = tv && tv.state !== 'off' && tv.state !== 'unavailable';
+
+                  const now = new Date();
+                  const timeStr = now.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;gap:10px;">
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(46,94,42,0.12);color:#2E5E2A;padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;">
+                          <span style="width:7px;height:7px;border-radius:50%;background:#2E5E2A;"></span>
+                          <span>Photo Frame Active</span>
+                        </div>
+                        <div style="display:inline-flex;align-items:center;gap:6px;background:${isTvOn ? 'rgba(2,132,199,0.12)' : 'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};color:${isTvOn ? '#0284C7' : 'var(--secondary-text-color, #82796A)'};padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;">
+                          <span>TV: ${isTvOn ? 'On' : 'Standby'}</span>
+                        </div>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="font-family:'Caprasimo',serif;font-size:15px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.02em;">${timeStr}</span>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+
+      # ── Row 2: Responsive Main Layout ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              flex-direction: row !important;
+              gap: 12px !important;
+              box-sizing: border-box !important;
+              align-items: stretch !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 540px !important;
+              width: 540px !important;
+              max-width: 540px !important;
+              min-width: 0 !important;
+              box-sizing: border-box !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+              box-sizing: border-box !important;
+            }
+            @media (max-width: 880px) {
+              #root {
+                flex-direction: column !important;
+                gap: 12px !important;
+              }
+              #root > hui-card:nth-of-type(1) {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+              #root > hui-card:nth-of-type(2) {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+            }
+        cards:
+          # ══════════════════════════════════════════════════
+          # ── COLUMN 1: Jackson Digital Photo Frame Hero ──
+          # ══════════════════════════════════════════════════
+          - type: custom:button-card
+            entity: media_player.living_room_android_tv
+            show_name: false
+            show_icon: false
+            show_state: false
+            tap_action:
+              action: none
+            styles:
+              card:
+                - background: "var(--nl-surface, #FFFDF9)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - border-radius: "24px"
+                - padding: "20px"
+                - box-sizing: "border-box"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+              grid:
+                - grid-template-areas: '"body"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                body:
+                  - width: 100%
+            custom_fields:
+              body: |
+                [[[
+                  if (typeof window !== 'undefined' && hass) window.hass = hass;
+                  const frame = states['media_player.living_room_android_tv'] || entity;
+                  const isOnline = frame && !['unavailable', 'unknown'].includes(frame.state);
+                  const app = (frame?.attributes?.app_id || '').toLowerCase();
+                  const isBriefing = app.includes('gallery');
+                  const isPhotos = !isBriefing;
+                  const pic = frame?.attributes?.entity_picture || '/local/photos/frame_preview.svg';
+                  const stopEvt = 'onpointerdown="event.stopPropagation();" onpointerup="event.stopPropagation();" ontouchstart="event.stopPropagation();" ontouchend="event.stopPropagation();" onmousedown="event.stopPropagation();" onmouseup="event.stopPropagation();"';
+
+                  const photosActive = isPhotos
+                    ? 'background:#2E5E2A;color:#FFFFFF;border:1px solid #2E5E2A;box-shadow:0 2px 6px rgba(46,94,42,0.25);'
+                    : 'background:var(--nl-surface, #FFFDF9);color:var(--primary-text-color, #201E1D);border:1px solid rgba(32,30,29,0.12);';
+
+                  const briefingActive = isBriefing
+                    ? 'background:#C8801F;color:#FFFFFF;border:1px solid #C8801F;box-shadow:0 2px 6px rgba(200,128,31,0.25);'
+                    : 'background:var(--nl-surface, #FFFDF9);color:var(--primary-text-color, #201E1D);border:1px solid rgba(32,30,29,0.12);';
+
+                  return `
+                    <div style="display:flex;flex-direction:column;gap:16px;width:100%;">
+                      <!-- Header -->
+                      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                          <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                              <circle cx="8.5" cy="8.5" r="1.5"/>
+                              <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                          </div>
+                          <div>
+                            <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Jackson Photo Frame</div>
+                            <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Living Room · 10.1″ IPS Frame</div>
+                          </div>
+                        </div>
+                        <div style="background:${isOnline ? 'rgba(46,94,42,0.12)' : 'rgba(239,68,68,0.12)'};color:${isOnline ? '#2E5E2A' : '#EF4444'};padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;">
+                          <span style="width:7px;height:7px;border-radius:50%;background:${isOnline ? '#2E5E2A' : '#EF4444'};"></span>
+                          <span>${isOnline ? (isBriefing ? 'Morning Briefing' : 'Slideshow Playing') : 'Offline'}</span>
+                        </div>
+                      </div>
+
+                      <!-- Live Screen Preview -->
+                      <div style="position:relative;width:100%;aspect-ratio:16/10;background:#1a1918;border-radius:16px;overflow:hidden;border:2px solid rgba(32,30,29,0.10);box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+                        <img src="${pic}" style="width:100%;height:100%;object-fit:cover;display:block;" alt="Live Frame Preview"/>
+                        <div style="position:absolute;bottom:10px;left:10px;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);padding:4px 10px;border-radius:9999px;color:#FFFFFF;font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px;">
+                          <span style="width:6px;height:6px;border-radius:50%;background:#4ADE80;"></span>
+                          <span>Live Screen View</span>
+                        </div>
+                      </div>
+
+                      <!-- Mode Selector (Segmented Pill Controls) -->
+                      <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #82796A);">DISPLAY MODE</div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                          <!-- Photo Slideshow Pill -->
+                          <div ${stopEvt}
+                               onclick="event.stopPropagation(); const h = (window.hass || document.querySelector('home-assistant').hass); if (h) h.callService('script','photo_frame_resume_photos');"
+                               style="${photosActive}border-radius:16px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:transform .12s, box-shadow .15s;user-select:none;">
+                            <div style="width:32px;height:32px;border-radius:10px;background:${isPhotos ? 'rgba(255,255,255,0.2)' : 'var(--nl-border-warm, #EBDDC5)'};display:flex;align-items:center;justify-content:center;color:${isPhotos ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'};flex-shrink:0;">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                              </svg>
+                            </div>
+                            <div style="display:flex;flex-direction:column;">
+                              <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;">Photos</span>
+                              <span style="font-family:'Figtree',sans-serif;font-size:11px;opacity:0.85;">Full Slideshow</span>
+                            </div>
+                          </div>
+
+                          <!-- Morning Briefing Pill -->
+                          <div ${stopEvt}
+                               onclick="event.stopPropagation(); const h = (window.hass || document.querySelector('home-assistant').hass); if (h) h.callService('script','photo_frame_show_briefing');"
+                               style="${briefingActive}border-radius:16px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:transform .12s, box-shadow .15s;user-select:none;">
+                            <div style="width:32px;height:32px;border-radius:10px;background:${isBriefing ? 'rgba(255,255,255,0.2)' : 'var(--nl-border-warm, #EBDDC5)'};display:flex;align-items:center;justify-content:center;color:${isBriefing ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'};flex-shrink:0;">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"/>
+                                <line x1="12" y1="1" x2="12" y2="3"/>
+                                <line x1="12" y1="21" x2="12" y2="23"/>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                                <line x1="1" y1="12" x2="3" y2="12"/>
+                                <line x1="21" y1="12" x2="23" y2="12"/>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                              </svg>
+                            </div>
+                            <div style="display:flex;flex-direction:column;">
+                              <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;">Briefing</span>
+                              <span style="font-family:'Figtree',sans-serif;font-size:11px;opacity:0.85;">Solar & Weather</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Quick Controls Row -->
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <div ${stopEvt}
+                             onclick="event.stopPropagation(); const h = (window.hass || document.querySelector('home-assistant').hass); if (h) h.callService('script','photo_frame_sync_now');"
+                             style="flex:1 1 auto;background:var(--nl-border-warm, #EBDDC5);padding:10px 14px;border-radius:9999px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));user-select:none;transition:transform .12s;">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                          </svg>
+                          <span>Sync Drop Folder</span>
+                        </div>
+                        <a href="http://photo-frame.local:8080" target="_blank" ${stopEvt} style="text-decoration:none;flex:1 1 auto;">
+                          <div style="background:var(--nl-surface, #FFFDF9);padding:10px 14px;border-radius:9999px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);border:1px solid rgba(32,30,29,0.12);user-select:none;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                              <circle cx="12" cy="12" r="3"/>
+                              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                            </svg>
+                            <span>Frame Console</span>
+                          </div>
+                        </a>
+                      </div>
+
+                      <!-- Photo Storage & Pairing Details Banner -->
+                      <div style="background:var(--nl-pill-bg, #F5EAD8);border-radius:16px;padding:14px;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));display:flex;flex-direction:column;gap:8px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;">
+                          <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Drop Folder:</span>
+                          <span style="font-family:monospace;font-size:11px;color:var(--secondary-text-color, #82796A);background:var(--nl-surface, #FFFDF9);padding:2px 8px;border-radius:6px;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">smb://nas.local/photos/frame</span>
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;">
+                          <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">SlideShow Server:</span>
+                          <span style="font-family:monospace;font-size:11px;color:#2E5E2A;background:#E2EDDE;padding:2px 8px;border-radius:6px;">ftp://photo-frame.local:8021</span>
+                        </div>
+                        <div style="font-family:'Figtree',sans-serif;font-size:11px;color:var(--secondary-text-color, #82796A);line-height:1.4;">
+                          100% automated local playback. Any photos or videos added to the NAS drop folder are automatically synced and displayed with zero cloud dependencies or invite codes.
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+
+          # ══════════════════════════════════════════════════
+          # ── COLUMN 2: Living Room Entertainment & Stack ──
+          # ══════════════════════════════════════════════════
+          - type: vertical-stack
+            cards:
+              # Living Room TV Card
+              - type: custom:button-card
+                entity: media_player.living_room_tv
+                show_name: false
+                show_icon: false
+                show_state: false
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "24px"
+                    - padding: "20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    body:
+                      - width: 100%
+                custom_fields:
+                  body: |
+                    [[[
+                      const tv = states['media_player.living_room_tv'];
+                      const isTvOn = tv && tv.state !== 'off' && tv.state !== 'unavailable';
+                      const vol = Math.round((tv?.attributes?.volume_level || 0.25) * 100);
+
+                      return `
+                        <div style="display:flex;flex-direction:column;gap:14px;width:100%;">
+                          <!-- TV Header -->
+                          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                              <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                  <rect x="2" y="7" width="20" height="15" rx="2" ry="2"/>
+                                  <polyline points="17 2 12 7 7 2"/>
+                                </svg>
+                              </div>
+                              <div>
+                                <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Living Room TV</div>
+                                <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Entertainment Center</div>
+                              </div>
+                            </div>
+                            <div onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('media_player','toggle',{entity_id:'media_player.living_room_tv'});"
+                                 style="background:${isTvOn ? '#2E5E2A' : 'var(--nl-border-warm, #EBDDC5)'};color:${isTvOn ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)'};padding:6px 14px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;">
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                              <span>${isTvOn ? 'ON' : 'OFF'}</span>
+                            </div>
+                          </div>
+
+                          <!-- TV Controls -->
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--nl-pill-bg, #F5EAD8);padding:10px 14px;border-radius:16px;">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                              </svg>
+                              <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Volume</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;">
+                              <div onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('media_player','volume_down',{entity_id:'media_player.living_room_tv'});"
+                                   style="width:30px;height:30px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);">-</div>
+                              <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;min-width:32px;text-align:center;">${vol}%</span>
+                              <div onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('media_player','volume_up',{entity_id:'media_player.living_room_tv'});"
+                                   style="width:30px;height:30px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);">+</div>
+                              <div onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('media_player','volume_mute',{entity_id:'media_player.living_room_tv',is_volume_muted:!tv?.attributes?.is_volume_muted});"
+                                   style="padding:0 10px;height:30px;border-radius:9999px;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--primary-text-color, #201E1D);">Mute</div>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+              # Home Media Stack & Quick Links Card
+              - type: custom:button-card
+                show_name: false
+                show_icon: false
+                show_state: false
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "24px"
+                    - padding: "20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    body:
+                      - width: 100%
+                custom_fields:
+                  body: |
+                    [[[
+                      return `
+                        <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+                          <div style="display:flex;align-items:center;justify-content:space-between;">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                              <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                  <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
+                                  <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
+                                  <line x1="6" y1="6" x2="6.01" y2="6"/>
+                                  <line x1="6" y1="18" x2="6.01" y2="18"/>
+                                </svg>
+                              </div>
+                              <div>
+                                <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Media Stack</div>
+                                <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Synology DS220+ Docker Services</div>
+                              </div>
+                            </div>
+                            <div style="background:rgba(46,94,42,0.12);color:#2E5E2A;padding:4px 10px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;">
+                              All Healthy
+                            </div>
+                          </div>
+
+                          <!-- Grid of Links -->
+                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:4px;">
+                            <a href="http://nas.local:5000" target="_blank" style="text-decoration:none;background:var(--nl-pill-bg, #F5EAD8);border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));border-radius:14px;padding:12px;display:flex;align-items:center;gap:10px;color:var(--primary-text-color, #201E1D);">
+                              <div style="width:28px;height:28px;border-radius:8px;background:var(--nl-surface, #FFFDF9);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#16A34A;">NAS</div>
+                              <div style="display:flex;flex-direction:column;">
+                                <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;">Synology</span>
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;color:var(--secondary-text-color, #82796A);">Photos & NAS</span>
+                              </div>
+                            </a>
+                          </div>
+                        </div>
+                      `;
+                    ]]]

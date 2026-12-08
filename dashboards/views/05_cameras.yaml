@@ -1,0 +1,754 @@
+title: Cameras
+path: cameras
+icon: mdi:cctv
+panel: true
+cards:
+  # ── Level 1: Outer Vertical Wrapper (Nordic Linen Theme) ──
+  - type: vertical-stack
+    card_mod:
+      style: |
+        @import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700;800&display=swap');
+        :host {
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          min-height: 100vh !important;
+        }
+        #root {
+          width: 100% !important;
+          max-width: 1160px !important;
+          margin: 0 auto !important;
+          padding: 8px 12px 24px 12px !important;
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          box-sizing: border-box !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 12px !important;
+          min-height: 100vh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+    cards:
+      # ── Row 1: Top Navigation, Status & Quick Action Bar ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              gap: 8px !important;
+              align-items: center !important;
+              height: auto !important;
+              min-height: 42px !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 auto !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+        cards:
+          # [ ← Home ] Pill
+          - type: custom:button-card
+            show_name: false
+            show_icon: false
+            show_state: false
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                - cursor: pointer
+              grid:
+                - grid-template-areas: '"btn"'
+                - grid-template-columns: 1fr
+            custom_fields:
+              btn: |
+                [[[
+                  return `
+                    <div style="display:flex;align-items:center;gap:6px;height:100%;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                      </svg>
+                      <span style="font-family:'Figtree',sans-serif;font-weight:700;font-size:13px;color:var(--primary-text-color, #201E1D);">Home</span>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/home
+
+          # Master Security & Camera Status Bar
+          - type: custom:button-card
+            entity: sensor.front_door_battery
+            triggers_update:
+              - sensor.front_door_battery
+              - switch.front_door_motion_detection
+              - binary_sensor.front_door_motion
+              - binary_sensor.front_door_ding
+            show_name: false
+            show_state: false
+            show_icon: false
+            tap_action:
+              action: none
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+              grid:
+                - grid-template-areas: '"bar"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                bar:
+                  - width: 100%
+                  - justify-self: stretch
+            custom_fields:
+              bar: |
+                [[[
+                  const batt = states['sensor.front_door_battery'];
+                  const battVal = batt ? parseInt(batt.state, 10) : 93;
+                  const motion = states['switch.front_door_motion_detection'];
+                  const isMotionOn = motion && motion.state === 'on';
+
+                  const now = new Date();
+                  const timeStr = now.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;gap:10px;">
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(46,94,42,0.12);color:#2E5E2A;padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;">
+                          <span style="width:7px;height:7px;border-radius:50%;background:#2E5E2A;"></span>
+                          <span>Front Doorbell Live</span>
+                        </div>
+                        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(46,94,42,0.12);color:#2E5E2A;padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;">
+                          <span>Battery: ${battVal}%</span>
+                        </div>
+                        <div style="display:inline-flex;align-items:center;gap:6px;background:${isMotionOn ? 'rgba(2,132,199,0.12)' : 'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};color:${isMotionOn ? '#0284C7' : 'var(--secondary-text-color, #82796A)'};padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;">
+                          <span>Motion Alerts: ${isMotionOn ? 'Active' : 'Muted'}</span>
+                        </div>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <span style="font-family:'Caprasimo',serif;font-size:15px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.02em;">${timeStr}</span>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+
+      # ── Row 2: Responsive Main Camera Layout ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              flex-direction: row !important;
+              gap: 12px !important;
+              box-sizing: border-box !important;
+              align-items: stretch !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 620px !important;
+              width: 620px !important;
+              max-width: 620px !important;
+              min-width: 0 !important;
+              box-sizing: border-box !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+              box-sizing: border-box !important;
+            }
+            @media (max-width: 960px) {
+              #root {
+                flex-direction: column !important;
+                gap: 12px !important;
+              }
+              #root > hui-card:nth-of-type(1) {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+              #root > hui-card:nth-of-type(2) {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+            }
+        cards:
+          # ══════════════════════════════════════════════════
+          # ── COLUMN 1: Hero Live Video & Stream Controls ──
+          # ══════════════════════════════════════════════════
+          - type: vertical-stack
+            cards:
+              # Header Card
+              - type: custom:button-card
+                entity: camera.front_door_live_view
+                show_name: false
+                show_icon: false
+                show_state: false
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "24px 24px 0 0"
+                    - padding: "18px 20px 14px 20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "none"
+                    - border-bottom: "none"
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                custom_fields:
+                  body: |
+                    [[[
+                      return `
+                        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                          <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M23 7l-7 5 7 5V7z"/>
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                              </svg>
+                            </div>
+                            <div>
+                              <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Front Doorbell Camera</div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Ring Video Doorbell · 1080p Live Stream</div>
+                            </div>
+                          </div>
+                          <div style="background:rgba(46,94,42,0.12);color:#2E5E2A;padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;">
+                            <span style="width:7px;height:7px;border-radius:50%;background:#2E5E2A;"></span>
+                            <span>Live Ready</span>
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+              # Live Camera Picture Entity
+              - type: picture-entity
+                entity: camera.front_door_live_view
+                camera_view: live
+                show_name: false
+                show_state: false
+                card_mod:
+                  style: |
+                    ha-card {
+                      border-radius: 0 !important;
+                      overflow: hidden !important;
+                      border-left: 1px solid var(--nl-border, rgba(32, 30, 29, 0.08)) !important;
+                      border-right: 1px solid var(--nl-border, rgba(32, 30, 29, 0.08)) !important;
+                      border-top: none !important;
+                      border-bottom: none !important;
+                      background: #1A1918 !important;
+                      box-shadow: none !important;
+                    }
+
+              # Quick Action Bar beneath video
+              - type: custom:button-card
+                entity: switch.front_door_motion_detection
+                triggers_update:
+                  - switch.front_door_motion_detection
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: none
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "0 0 24px 24px"
+                    - padding: "14px 20px 18px 20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                    - border-top: "none"
+                    - pointer-events: auto
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    body:
+                      - pointer-events: auto
+                      - z-index: 10
+                custom_fields:
+                  body: |
+                    [[[
+                      if (typeof window !== 'undefined' && hass) window.hass = hass;
+                      const motion = states['switch.front_door_motion_detection'];
+                      const isMotionOn = motion && motion.state === 'on';
+
+                      return `
+                        <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <!-- Announce on TV / Chime Pill -->
+                            <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                                 onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('automation','trigger',{entity_id:'automation.ring_doorbell_cast_to_tv'});"
+                                 style="flex:1 1 auto;background:var(--nl-border-warm, #EBDDC5);padding:10px 14px;border-radius:9999px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));user-select:none;">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                              </svg>
+                              <span>Announce on TV</span>
+                            </div>
+
+                            <!-- Toggle Motion Alerts -->
+                            <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                                 onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('switch','toggle',{entity_id:'switch.front_door_motion_detection'});"
+                                 style="flex:1 1 auto;background:${isMotionOn ? 'rgba(46,94,42,0.12)' : 'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};color:${isMotionOn ? '#2E5E2A' : 'var(--secondary-text-color, #82796A)'};padding:10px 14px;border-radius:9999px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));user-select:none;">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                              </svg>
+                              <span>Motion: ${isMotionOn ? 'Active' : 'Muted'}</span>
+                            </div>
+
+                            <!-- Save Snapshot to NAS -->
+                            <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                                 onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('script','doorbell_save_snapshot',{});"
+                                 style="flex:1 1 auto;background:var(--nl-border-warm, #EBDDC5);padding:10px 14px;border-radius:9999px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));user-select:none;">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                <circle cx="12" cy="13" r="4"/>
+                              </svg>
+                              <span>Snap to NAS</span>
+                            </div>
+
+                            <!-- Fullscreen View (SPA Navigation) -->
+                            <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                                 onclick="event.stopPropagation(); window.history.pushState(null, '', '/tablet-panel/doorbell'); window.dispatchEvent(new CustomEvent('location-changed'));"
+                                 style="flex:1 1 auto;background:var(--nl-surface, #FFFDF9);padding:10px 14px;border-radius:9999px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);border:1px solid rgba(32,30,29,0.12);user-select:none;">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 3 21 3 21 9"/>
+                                <polyline points="9 21 3 21 3 15"/>
+                                <line x1="21" y1="3" x2="14" y2="10"/>
+                                <line x1="3" y1="21" x2="10" y2="14"/>
+                              </svg>
+                              <span>Fullscreen</span>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+              # Garage Door Quick Access Card
+              - type: custom:button-card
+                entity: cover.garage_door
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: none
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "20px"
+                    - padding: "16px 20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                    - margin-top: "4px"
+                    - pointer-events: auto
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    body:
+                      - pointer-events: auto
+                      - z-index: 10
+                custom_fields:
+                  body: |
+                    [[[
+                      if (typeof window !== 'undefined' && hass) window.hass = hass;
+                      const s = entity.state;
+                      const isOpen = s === 'open';
+
+                      return `
+                        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                          <div style="display:flex;align-items:center;gap:12px;">
+                            <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                                <polyline points="9 22 9 12 15 12 15 22"/>
+                              </svg>
+                            </div>
+                            <div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:14px;font-weight:700;color:var(--primary-text-color, #201E1D);">Garage Door Access</div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:12px;color:var(--secondary-text-color, #82796A);">Status: <b style="color:${isOpen ? '#DC2626' : '#2E5E2A'};">${isOpen ? 'Open' : 'Closed · Secure'}</b></div>
+                            </div>
+                          </div>
+                          <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                               onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('cover','toggle',{entity_id:'cover.garage_door'});"
+                               style="background:${isOpen ? 'var(--nl-danger-bg, #FEE2E2)' : 'var(--nl-border-warm, #EBDDC5)'};color:${isOpen ? '#DC2626' : 'var(--primary-text-color, #201E1D)'};padding:8px 16px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;cursor:pointer;user-select:none;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">
+                            ${isOpen ? 'Close Door' : 'Open Door'}
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+          # ══════════════════════════════════════════════════
+          # ── COLUMN 2: Telemetry, Hardware & Activity Log ──
+          # ══════════════════════════════════════════════════
+          - type: vertical-stack
+            cards:
+              # Last Visitor Snapshot Card
+              - type: custom:button-card
+                entity: sensor.doorbell_snapshots
+                triggers_update:
+                  - sensor.doorbell_snapshots
+                  - binary_sensor.front_door_ding
+                  - binary_sensor.front_door_motion
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: none
+                hold_action:
+                  action: none
+                double_tap_action:
+                  action: none
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "24px"
+                    - padding: "20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                    - pointer-events: auto
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    body:
+                      - pointer-events: auto
+                      - z-index: 10
+                custom_fields:
+                  body: |
+                    [[[
+                      function formatTime(isoStr) {
+                        if (!isoStr || isoStr === 'unknown' || isoStr === 'unavailable') return 'None';
+                        const d = new Date(isoStr);
+                        if (isNaN(d.getTime())) return isoStr;
+                        return d.toLocaleDateString('en-AU', { month: 'short', day: 'numeric' }) + ' ' +
+                               d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+                      }
+
+                      const snapSensor = states['sensor.doorbell_snapshots'];
+                      const snapshots = snapSensor?.attributes?.snapshots || [];
+                      const latestSnap = snapshots.length > 0 ? snapshots[0] : null;
+                      const fallbackIso = states['binary_sensor.front_door_motion']?.attributes?.lastMotionTime ||
+                                          states['binary_sensor.front_door_ding']?.attributes?.lastDingTime ||
+                                          states['event.front_door_ding']?.state;
+                      const snapTime = latestSnap
+                        ? `${latestSnap.display_date} ${latestSnap.display_time}`
+                        : formatTime(fallbackIso);
+                      const cacheKey = latestSnap?.mtime
+                        ? Math.round(latestSnap.mtime)
+                        : (fallbackIso ? new Date(fallbackIso).getTime() : Date.now());
+                      const imgUrl = (latestSnap?.url || '/local/doorbell/doorbell_latest.svg') + '?t=' + cacheKey;
+
+                      return `
+                        <div style="display:flex;flex-direction:column;gap:14px;width:100%;">
+                          <!-- Header -->
+                          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                              <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                  <circle cx="12" cy="13" r="4"/>
+                                </svg>
+                              </div>
+                              <div>
+                                <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Last Visitor Snapshot</div>
+                                <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Ring / Motion · Synced to NAS</div>
+                              </div>
+                            </div>
+                            <div style="font-family:monospace;font-size:11px;color:var(--primary-text-color, #201E1D);background:var(--nl-pill-bg, #F5EAD8);padding:4px 10px;border-radius:9999px;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">
+                              ${snapTime}
+                            </div>
+                          </div>
+
+                          <!-- Image Container with In-Page Lightbox -->
+                          <div class="doorbell-snapshot-trigger"
+                               data-doorbell-index="0"
+                               data-doorbell-url="${imgUrl}"
+                               onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                               onclick="event.stopPropagation(); window.doorbellGallery && window.doorbellGallery.open(0);"
+                               style="position:relative;width:100%;aspect-ratio:16/9;background:#1A1918;border-radius:16px;overflow:hidden;border:2px solid var(--nl-border, rgba(32, 30, 29, 0.08));cursor:pointer;box-shadow:0 4px 12px rgba(46,43,37,0.08);">
+                            <img src="${imgUrl}" style="width:100%;height:100%;object-fit:cover;display:block;"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                            <div style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--secondary-text-color, #82796A);font-family:'Figtree',sans-serif;font-size:13px;">
+                              Waiting for first doorbell ring snapshot...
+                            </div>
+                            <div style="position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);padding:3px 10px;border-radius:9999px;color:#FFFFFF;font-family:'Figtree',sans-serif;font-size:10px;font-weight:600;display:flex;align-items:center;gap:6px;">
+                              <span style="width:6px;height:6px;border-radius:50%;background:#4ADE80;"></span>
+                              <span>Saved on NAS</span>
+                            </div>
+                            <div style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);padding:3px 10px;border-radius:9999px;color:#FFFFFF;font-family:'Figtree',sans-serif;font-size:10px;font-weight:600;">
+                              Tap to Zoom ↗
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+              # 30-Day History 1-Tap Navigation Pill Card
+              - type: custom:button-card
+                entity: sensor.doorbell_snapshots
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: navigate
+                  navigation_path: /tablet-panel/doorbell-history
+                styles:
+                  card:
+                    - background: "var(--nl-pill-bg, #F5EAD8)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "16px"
+                    - padding: "12px 16px"
+                    - box-sizing: "border-box"
+                    - cursor: "pointer"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.06)"
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                custom_fields:
+                  body: |
+                    [[[
+                      const snapSensor = states['sensor.doorbell_snapshots'];
+                      const snapCount = snapSensor ? (snapSensor.attributes.count || snapSensor.state || 0) : 0;
+                      return `
+                        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;color:var(--primary-text-color, #201E1D);font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;">
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                              <circle cx="8.5" cy="8.5" r="1.5"/>
+                              <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            <span>View 30-Day Snapshot Archive</span>
+                          </div>
+                          <div style="display:flex;align-items:center;gap:6px;color:var(--secondary-text-color, #82796A);">
+                            <span style="font-family:monospace;font-size:11px;background:var(--nl-surface, #FFFDF9);padding:2px 8px;border-radius:6px;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));color:var(--primary-text-color, #201E1D);">${snapCount} saved</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+              # Doorbell Hardware & Settings Card
+              - type: custom:button-card
+                entity: sensor.front_door_battery
+                triggers_update:
+                  - sensor.front_door_battery
+                  - number.front_door_volume
+                  - switch.front_door_motion_detection
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: none
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "24px"
+                    - padding: "20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                    - pointer-events: auto
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    body:
+                      - pointer-events: auto
+                      - z-index: 10
+                custom_fields:
+                  body: |
+                    [[[
+                      if (typeof window !== 'undefined' && hass) window.hass = hass;
+                      const batt = entity ? parseInt(entity.state, 10) : 93;
+                      const vol = states['number.front_door_volume'];
+                      const volVal = vol ? parseFloat(vol.state) : 8.0;
+                      const volMin = vol?.attributes?.min ?? 0;
+                      const volMax = vol?.attributes?.max ?? 11;
+                      const motion = states['switch.front_door_motion_detection'];
+                      const isMotionOn = motion && motion.state === 'on';
+
+                      return `
+                        <div style="display:flex;flex-direction:column;gap:16px;width:100%;">
+                          <!-- Header -->
+                          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                              <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                  <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
+                                  <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
+                                  <line x1="6" y1="6" x2="6.01" y2="6"/>
+                                  <line x1="6" y1="18" x2="6.01" y2="18"/>
+                                </svg>
+                              </div>
+                              <div>
+                                <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Doorbell Telemetry</div>
+                                <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Hardware & Chime Control</div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Battery Meter Row -->
+                          <div style="background:var(--nl-pill-bg, #F5EAD8);border-radius:16px;padding:14px;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));display:flex;flex-direction:column;gap:8px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;">
+                              <div style="display:flex;align-items:center;gap:8px;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E5E2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                  <rect x="1" y="6" width="18" height="12" rx="2"/>
+                                  <line x1="23" y1="13" x2="23" y2="11"/>
+                                </svg>
+                                <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Battery Level</span>
+                              </div>
+                              <span style="font-family:'Caprasimo',serif;font-size:16px;color:#2E5E2A;">${batt}%</span>
+                            </div>
+                            <div style="width:100%;height:8px;border-radius:9999px;background:var(--nl-border, rgba(32, 30, 29, 0.08));overflow:hidden;">
+                              <div style="width:${batt}%;height:100%;border-radius:9999px;background:#2E5E2A;"></div>
+                            </div>
+                            <div style="font-family:'Figtree',sans-serif;font-size:11px;color:var(--secondary-text-color, #82796A);">
+                              Internal battery healthy · Approx. 4+ months runtime remaining
+                            </div>
+                          </div>
+
+                          <!-- Chime Volume Stepper Row -->
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--nl-pill-bg, #F5EAD8);padding:12px 14px;border-radius:16px;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                              </svg>
+                              <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Chime Volume</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;">
+                              <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                                   onclick="event.stopPropagation(); const nv = Math.max(${volMin}, ${volVal} - 1); (window.hass || document.querySelector('home-assistant').hass).callService('number','set_value',{entity_id:'number.front_door_volume',value:nv});"
+                                   style="width:30px;height:30px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);user-select:none;">-</div>
+                              <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;min-width:36px;text-align:center;">${Math.round(volVal)}/${volMax}</span>
+                              <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                                   onclick="event.stopPropagation(); const nv = Math.min(${volMax}, ${volVal} + 1); (window.hass || document.querySelector('home-assistant').hass).callService('number','set_value',{entity_id:'number.front_door_volume',value:nv});"
+                                   style="width:30px;height:30px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);user-select:none;">+</div>
+                            </div>
+                          </div>
+                        </div>
+                      `;
+                    ]]]
+
+              # Recent Activity & Timeline Card
+              - type: custom:button-card
+                entity: binary_sensor.front_door_motion
+                triggers_update:
+                  - binary_sensor.front_door_ding
+                  - binary_sensor.front_door_motion
+                  - event.front_door_ding
+                  - event.front_door_motion
+                  - sensor.front_door_last_activity
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: none
+                styles:
+                  card:
+                    - background: "var(--nl-surface, #FFFDF9)"
+                    - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                    - border-radius: "24px"
+                    - padding: "20px"
+                    - box-sizing: "border-box"
+                    - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                  grid:
+                    - grid-template-areas: '"body"'
+                    - grid-template-columns: 1fr
+                custom_fields:
+                  body: |
+                    [[[
+                      function formatTime(isoStr) {
+                        if (!isoStr || isoStr === 'unknown' || isoStr === 'unavailable') return 'None';
+                        const d = new Date(isoStr);
+                        if (isNaN(d.getTime())) return isoStr;
+                        return d.toLocaleDateString('en-AU', { month: 'short', day: 'numeric' }) + ' ' +
+                               d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+                      }
+                      function newestIso(a, b) {
+                        const ta = a && !['unknown','unavailable'].includes(a) ? new Date(a).getTime() : 0;
+                        const tb = b && !['unknown','unavailable'].includes(b) ? new Date(b).getTime() : 0;
+                        if (!isNaN(ta) && ta >= (isNaN(tb) ? 0 : tb) && ta > 0) return a;
+                        if (!isNaN(tb) && tb > 0) return b;
+                        return null;
+                      }
+
+                      const dingIso = newestIso(
+                        states['binary_sensor.front_door_ding']?.attributes?.lastDingTime,
+                        states['event.front_door_ding']?.state
+                      );
+                      const dingTime = formatTime(dingIso);
+                      const motionIso = newestIso(
+                        states['binary_sensor.front_door_motion']?.attributes?.lastMotionTime,
+                        states['event.front_door_motion']?.state
+                      );
+                      const motionTime = formatTime(motionIso);
+                      const act = states['sensor.front_door_last_activity'];
+                      const actTime = formatTime(act?.state);
+
+                      return `
+                        <div style="display:flex;flex-direction:column;gap:14px;width:100%;">
+                          <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                              </svg>
+                            </div>
+                            <div>
+                              <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Activity History</div>
+                              <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Ring Events & Timestamp Log</div>
+                            </div>
+                          </div>
+
+                          <div style="display:flex;flex-direction:column;gap:8px;">
+                            <!-- Ding Event -->
+                            <div style="background:var(--nl-pill-bg, #F5EAD8);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                              <div style="display:flex;align-items:center;gap:8px;">
+                                <span style="width:8px;height:8px;border-radius:50%;background:#0284C7;"></span>
+                                <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Last Doorbell Ring</span>
+                              </div>
+                              <span style="font-family:monospace;font-size:11px;color:var(--primary-text-color, #201E1D);background:var(--nl-surface, #FFFDF9);padding:2px 8px;border-radius:6px;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">${dingTime}</span>
+                            </div>
+
+                            <!-- Motion Event -->
+                            <div style="background:var(--nl-pill-bg, #F5EAD8);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                              <div style="display:flex;align-items:center;gap:8px;">
+                                <span style="width:8px;height:8px;border-radius:50%;background:#C67139;"></span>
+                                <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Last Motion Detected</span>
+                              </div>
+                              <span style="font-family:monospace;font-size:11px;color:var(--primary-text-color, #201E1D);background:var(--nl-surface, #FFFDF9);padding:2px 8px;border-radius:6px;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">${motionTime}</span>
+                            </div>
+
+                            <!-- Last Ring Cloud Activity -->
+                            <div style="background:var(--nl-pill-bg, #F5EAD8);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                              <div style="display:flex;align-items:center;gap:8px;">
+                                <span style="width:8px;height:8px;border-radius:50%;background:#2E5E2A;"></span>
+                                <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Last Device Check-in</span>
+                              </div>
+                              <span style="font-family:monospace;font-size:11px;color:var(--primary-text-color, #201E1D);background:var(--nl-surface, #FFFDF9);padding:2px 8px;border-radius:6px;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">${actTime}</span>
+                            </div>
+                          </div>
+
+                          <!-- Panel Auto-Takeover Note -->
+                          <div style="font-family:'Figtree',sans-serif;font-size:11px;color:var(--secondary-text-color, #82796A);line-height:1.4;">
+                            🔔 <b>Automatic Takeover:</b> When someone presses the doorbell chime, this wall panel immediately turns on and opens the live view for 60 seconds.
+                          </div>
+                        </div>
+                      `;
+                    ]]]

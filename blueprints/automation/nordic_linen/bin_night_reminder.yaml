@@ -1,0 +1,92 @@
+blueprint:
+  name: "Nordic Linen: Bin Night Reminder"
+  description: >
+    Sends a push notification on the evening before council bin collection,
+    automatically alternating fortnightly bins (e.g., Recycling / FOGO) from
+    a known anchor date.
+  domain: automation
+  input:
+    reminder_day:
+      name: Reminder Day (Evening Before Collection)
+      default: wed
+      selector:
+        select:
+          options:
+            - label: Monday
+              value: mon
+            - label: Tuesday
+              value: tue
+            - label: Wednesday
+              value: wed
+            - label: Thursday
+              value: thu
+            - label: Friday
+              value: fri
+            - label: Saturday
+              value: sat
+            - label: Sunday
+              value: sun
+    reminder_time:
+      name: Reminder Time
+      default: "18:30:00"
+      selector:
+        time: {}
+    weekly_bins:
+      name: Weekly Bins Label
+      description: Bins collected every week (e.g., "Red & Green")
+      default: "Red & Green"
+      selector:
+        text: {}
+    fortnightly_bin:
+      name: Fortnightly Bin Label
+      description: Bin collected every 2 weeks (e.g., "Yellow Recycling")
+      default: "Yellow"
+      selector:
+        text: {}
+    fortnightly_anchor_date:
+      name: Fortnightly Collection Anchor Date (YYYY-MM-DD)
+      description: Any known collection date when the fortnightly bin IS collected
+      default: "2026-12-10"
+      selector:
+        text: {}
+    notify_device:
+      name: Mobile App Device to Notify
+      selector:
+        device:
+          integration: mobile_app
+
+mode: single
+
+variables:
+  weekly_label: !input weekly_bins
+  fortnightly_label: !input fortnightly_bin
+  anchor_str: !input fortnightly_anchor_date
+
+trigger:
+  - platform: time
+    at: !input reminder_time
+
+condition:
+  - condition: template
+    value_template: >-
+      {% set map = {'mon': 0, 'tue': 1, 'wed': 2, 'thu': 3, 'fri': 4, 'sat': 5, 'sun': 6} %}
+      {{ now().weekday() == map[reminder_day_val] }}
+    variables:
+      reminder_day_val: !input reminder_day
+
+action:
+  - variables:
+      tomorrow: "{{ (now().date() + timedelta(days=1)) }}"
+      anchor: "{{ strptime(anchor_str, '%Y-%m-%d').date() }}"
+      has_fortnightly: "{{ (((tomorrow - anchor).days // 7) % 2 == 0) }}"
+      bins_message: >-
+        {% if has_fortnightly %}
+          {{ weekly_label }} + {{ fortnightly_label }}
+        {% else %}
+          {{ weekly_label }}
+        {% endif %}
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "🗑️ Bin Night — Put Out Bins Tonight"
+    message: "Tomorrow is {{ bins_message }} bin collection."

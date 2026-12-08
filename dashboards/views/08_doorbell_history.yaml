@@ -1,0 +1,243 @@
+title: Visitor History
+path: doorbell-history
+icon: mdi:history
+panel: true
+cards:
+  - type: vertical-stack
+    card_mod:
+      style: |
+        @import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700;800&display=swap');
+        :host {
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          min-height: 100vh !important;
+        }
+        #root {
+          width: 100% !important;
+          max-width: 1160px !important;
+          margin: 0 auto !important;
+          padding: 8px 12px 24px 12px !important;
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          box-sizing: border-box !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 12px !important;
+          min-height: 100vh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+    cards:
+      # Row 1: Top Navigation Bar
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              gap: 8px !important;
+              align-items: center !important;
+              height: auto !important;
+              min-height: 42px !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 auto !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+        cards:
+          # [ ← Cameras ] Pill
+          - type: custom:button-card
+            show_name: false
+            show_icon: false
+            show_state: false
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                - cursor: pointer
+              grid:
+                - grid-template-areas: '"btn"'
+                - grid-template-columns: 1fr
+            custom_fields:
+              btn: |
+                [[[
+                  return `
+                    <div style="display:flex;align-items:center;gap:6px;height:100%;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                      </svg>
+                      <span style="font-family:'Figtree',sans-serif;font-weight:700;font-size:13px;color:var(--primary-text-color, #201E1D);">Cameras</span>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/cameras
+
+          # Master 30-Day Status Bar
+          - type: custom:button-card
+            entity: sensor.doorbell_snapshots
+            show_name: false
+            show_state: false
+            show_icon: false
+            tap_action:
+              action: none
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                - pointer-events: auto
+              grid:
+                - grid-template-areas: '"bar"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                bar:
+                  - width: 100%
+                  - justify-self: stretch
+                  - pointer-events: auto
+                  - z-index: 10
+            custom_fields:
+              bar: |
+                [[[
+                  if (typeof window !== 'undefined' && hass) window.hass = hass;
+                  const snapSensor = states['sensor.doorbell_snapshots'];
+                  const count = snapSensor ? (snapSensor.attributes.count || snapSensor.state || 0) : 0;
+
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;gap:10px;">
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(46,94,42,0.12);color:#2E5E2A;padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;">
+                          <span style="width:7px;height:7px;border-radius:50%;background:#2E5E2A;"></span>
+                          <span>30-Day Visitor Archive</span>
+                        </div>
+                        <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(2,132,199,0.12);color:#0284C7;padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;">
+                          <span>${count} Snapshots Logged</span>
+                        </div>
+                      </div>
+                      <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                           onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('script','doorbell_refresh_gallery',{});"
+                           style="background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.12);padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--primary-text-color, #201E1D);cursor:pointer;display:inline-flex;align-items:center;gap:6px;user-select:none;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        <span>Refresh</span>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+
+      # Row 2: Gallery Grid Card
+      - type: custom:button-card
+        entity: sensor.doorbell_snapshots
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: none
+        hold_action:
+          action: none
+        double_tap_action:
+          action: none
+        styles:
+          card:
+            - background: "var(--nl-surface, #FFFDF9)"
+            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+            - border-radius: "24px"
+            - padding: "24px"
+            - box-sizing: "border-box"
+            - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+            - pointer-events: auto
+          grid:
+            - grid-template-areas: '"body"'
+            - grid-template-columns: 1fr
+          custom_fields:
+            body:
+              - pointer-events: auto
+              - z-index: 10
+        custom_fields:
+          body: |
+            [[[
+              const snapSensor = states['sensor.doorbell_snapshots'];
+              const snapshots = (snapSensor && snapSensor.attributes && snapSensor.attributes.snapshots) ? snapSensor.attributes.snapshots : [];
+
+              if (snapshots.length === 0) {
+                return `
+                  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;gap:12px;">
+                    <div style="width:54px;height:54px;border-radius:16px;background:var(--nl-pill-bg, #F5EAD8);display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color, #82796A);">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                        <circle cx="8.5" cy="8.5" r="1.5"/>
+                        <polyline points="21 15 16 10 5 21"/>
+                      </svg>
+                    </div>
+                    <div style="font-family:'Caprasimo',serif;font-size:20px;color:var(--primary-text-color, #201E1D);">No Snapshots Recorded in Past 30 Days</div>
+                    <div style="font-family:'Figtree',sans-serif;font-size:13px;color:var(--secondary-text-color, #82796A);max-width:420px;line-height:1.4;">
+                      Visitor pictures will appear here automatically each time someone rings the front doorbell. Files are also stored on your Synology NAS at <code>smb://nas/photo/Doorbell</code>.
+                    </div>
+                  </div>
+                `;
+              }
+
+              let cardsHtml = '';
+              for (let i = 0; i < snapshots.length; i++) {
+                const snap = snapshots[i];
+                const safeUrl = snap.url;
+                const dateStr = snap.display_date || '';
+                const timeStr = snap.display_time || '';
+
+                cardsHtml += `
+                  <div class="doorbell-snapshot-trigger"
+                       data-doorbell-index="${i}"
+                       data-doorbell-url="${safeUrl}"
+                       onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                       onclick="event.stopPropagation(); window.doorbellGallery && window.doorbellGallery.open(${i});"
+                       style="background:var(--nl-pill-bg, #F5EAD8);border-radius:18px;overflow:hidden;border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));cursor:pointer;box-shadow:0 2px 6px rgba(46,43,37,0.06);transition:transform .15s ease;display:flex;flex-direction:column;">
+                    <div style="position:relative;width:100%;aspect-ratio:16/9;background:#1A1918;overflow:hidden;">
+                      <img src="${safeUrl}" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy" />
+                      <div style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.65);backdrop-filter:blur(4px);padding:2px 8px;border-radius:9999px;color:#FFFFFF;font-family:'Figtree',sans-serif;font-size:10px;font-weight:600;">
+                        Tap to Zoom ↗
+                      </div>
+                    </div>
+                    <div style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;background:var(--nl-surface, #FFFDF9);">
+                      <div style="display:flex;flex-direction:column;">
+                        <span style="font-family:'Figtree',sans-serif;font-weight:700;font-size:13px;color:var(--primary-text-color, #201E1D);">${dateStr}</span>
+                        <span style="font-family:'Figtree',sans-serif;font-size:11px;color:var(--secondary-text-color, #82796A);">Visitor Snapshot</span>
+                      </div>
+                      <span style="font-family:monospace;font-size:11px;font-weight:700;color:#2E5E2A;background:#E2EDDE;padding:2px 8px;border-radius:6px;">
+                        ${timeStr}
+                      </span>
+                    </div>
+                  </div>
+                `;
+              }
+
+              return `
+                <div style="display:flex;flex-direction:column;gap:18px;width:100%;">
+                  <!-- Header Strip -->
+                  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:10px;">
+                    <div>
+                      <div style="font-family:'Caprasimo',serif;font-size:22px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Visitor History (Past 30 Days)</div>
+                      <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Showing ${snapshots.length} snapshot(s) · Synced locally to Synology NAS</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div style="font-family:monospace;font-size:11px;color:var(--secondary-text-color, #82796A);background:var(--nl-pill-bg, #F5EAD8);padding:4px 10px;border-radius:8px;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                        smb://nas/photo/Doorbell
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Grid -->
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:14px;width:100%;">
+                    ${cardsHtml}
+                  </div>
+                </div>
+              `;
+            ]]]

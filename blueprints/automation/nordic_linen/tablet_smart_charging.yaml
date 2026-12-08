@@ -1,0 +1,134 @@
+blueprint:
+  name: "Nordic Linen: Wall Tablet Smart Charging Cycle (20–80%)"
+  description: >
+    Protects a wall-mounted tablet battery from swelling by cycling a smart plug
+    between a low and high battery threshold, with an Android Wi-Fi Doze sleep
+    guard and a max-duration charging failsafe.
+  domain: automation
+  input:
+    tablet_battery:
+      name: Tablet Battery Sensor
+      description: Battery percentage sensor (e.g., Fully Kiosk or HA Companion App)
+      selector:
+        entity:
+          domain: sensor
+          device_class: battery
+    smart_plug:
+      name: Charger Smart Plug
+      description: Smart plug controlling the tablet charger
+      selector:
+        entity:
+          domain: switch
+    low_threshold:
+      name: Start Charging Below (%)
+      default: 20
+      selector:
+        number:
+          min: 10
+          max: 50
+          unit_of_measurement: "%"
+    high_threshold:
+      name: Stop Charging Above (%)
+      default: 80
+      selector:
+        number:
+          min: 60
+          max: 95
+          unit_of_measurement: "%"
+    offline_rescue_hours:
+      name: Offline Rescue Timeout (Hours)
+      description: Only force-charge on unavailable sensor after this many hours (avoids Android Doze micro-cycling)
+      default: 8
+      selector:
+        number:
+          min: 2
+          max: 24
+          unit_of_measurement: "h"
+    max_charge_hours:
+      name: Max Continuous Charge Failsafe (Hours)
+      default: 3
+      selector:
+        number:
+          min: 1
+          max: 8
+          unit_of_measurement: "h"
+
+mode: single
+
+variables:
+  battery_entity: !input tablet_battery
+  plug_entity: !input smart_plug
+  low_pct: !input low_threshold
+  high_pct: !input high_threshold
+  rescue_hours: !input offline_rescue_hours
+
+trigger:
+  - platform: numeric_state
+    entity_id: !input tablet_battery
+    below: !input low_threshold
+    id: start_low
+  - platform: numeric_state
+    entity_id: !input tablet_battery
+    above: !input high_threshold
+    id: stop_high
+  - platform: state
+    entity_id: !input tablet_battery
+    to:
+      - "unavailable"
+      - "unknown"
+    for:
+      hours: !input offline_rescue_hours
+    id: rescue_offline
+  - platform: state
+    entity_id: !input smart_plug
+    to: "on"
+    for:
+      hours: !input max_charge_hours
+    id: failsafe_timeout
+  - platform: time_pattern
+    minutes: "/15"
+    id: periodic
+
+action:
+  - choose:
+      - conditions:
+          - condition: or
+            conditions:
+              - condition: trigger
+                id:
+                  - stop_high
+                  - failsafe_timeout
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: periodic
+                  - condition: template
+                    value_template: >-
+                      {% set val = states(battery_entity) %}
+                      {{ is_number(val) and (val | float > high_pct) and is_state(plug_entity, 'on') }}
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input smart_plug
+      - conditions:
+          - condition: state
+            entity_id: !input smart_plug
+            state: "off"
+          - condition: or
+            conditions:
+              - condition: trigger
+                id:
+                  - start_low
+                  - rescue_offline
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: periodic
+                  - condition: template
+                    value_template: >-
+                      {% set val = states(battery_entity) %}
+                      {{ is_number(val) and (val | float < low_pct) }}
+        sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: !input smart_plug

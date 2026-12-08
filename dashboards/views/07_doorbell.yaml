@@ -1,0 +1,131 @@
+title: Doorbell
+path: doorbell
+icon: mdi:doorbell-video
+panel: true
+cards:
+  - type: vertical-stack
+    card_mod:
+      style: |
+        @import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700;800&display=swap');
+        :host {
+          background: #0A0E16 !important;
+          min-height: 100vh !important;
+        }
+        #root {
+          width: 100% !important;
+          max-width: 1040px !important;
+          margin: 0 auto !important;
+          padding: 12px 16px 24px 16px !important;
+          box-sizing: border-box !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 12px !important;
+        }
+    cards:
+      # Dismiss / Return Bar
+      - type: custom:button-card
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - border-radius: 9999px
+            - padding: "0 18px"
+            - height: 46px
+            - background: "#131A26"
+            - border: "1px solid rgba(255, 255, 255, 0.12)"
+            - box-shadow: "0 4px 16px rgba(0,0,0,0.5)"
+            - pointer-events: auto
+          grid:
+            - grid-template-areas: '"bar"'
+            - grid-template-columns: 1fr
+          custom_fields:
+            bar:
+              - pointer-events: auto
+              - z-index: 10
+        custom_fields:
+          bar: |
+            [[[
+              return `
+                <div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="width:9px;height:9px;border-radius:50%;background:#4ADE80;box-shadow:0 0 10px #4ADE80;"></span>
+                    <span style="font-family:'Caprasimo',serif;font-size:16px;color:#F8FAFC;letter-spacing:-0.01em;">Front Door Live Stream</span>
+                  </div>
+                  <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                       onclick="event.stopPropagation(); window.history.pushState(null, '', '/tablet-panel/home'); window.dispatchEvent(new CustomEvent('location-changed'));"
+                       style="background:rgba(255,255,255,0.12);padding:6px 16px;border-radius:9999px;cursor:pointer;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:#F8FAFC;border:1px solid rgba(255,255,255,0.2);user-select:none;transition:background .1s;">
+                    Dismiss & Return Home ✕
+                  </div>
+                </div>
+              `;
+            ]]]
+
+      # Live Camera Stream Viewport
+      - type: picture-entity
+        entity: camera.front_door_live_view
+        camera_view: live
+        show_name: false
+        show_state: false
+        card_mod:
+          style: |
+            ha-card {
+              border-radius: 20px !important;
+              overflow: hidden !important;
+              border: 1px solid rgba(255, 255, 255, 0.14) !important;
+              box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7) !important;
+              background: #000000 !important;
+            }
+
+      # Quick Security & Access Bar
+      - type: custom:button-card
+        entity: cover.garage_door
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - border-radius: 16px
+            - padding: "12px 18px"
+            - background: "#131A26"
+            - border: "1px solid rgba(255, 255, 255, 0.10)"
+            - pointer-events: auto
+          grid:
+            - grid-template-areas: '"bar"'
+            - grid-template-columns: 1fr
+          custom_fields:
+            bar:
+              - pointer-events: auto
+              - z-index: 10
+        custom_fields:
+          bar: |
+            [[[
+              if (typeof window !== 'undefined' && hass) window.hass = hass;
+              const s = entity.state;
+              const isOpen = s === 'open';
+
+              return `
+                <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:600;color:#94A3B8;">Garage Door:</span>
+                    <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;color:${isOpen ? '#F87171' : '#4ADE80'};">${isOpen ? 'Open' : 'Closed'}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('automation','trigger',{entity_id:'automation.ring_doorbell_cast_to_tv'});"
+                         style="background:rgba(255,255,255,0.08);color:#F8FAFC;padding:6px 14px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,0.12);user-select:none;">
+                      Announce on TV
+                    </div>
+                    <div onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('cover','toggle',{entity_id:'cover.garage_door'});"
+                         style="background:${isOpen ? '#DC2626' : 'rgba(255,255,255,0.15)'};color:#FFFFFF;padding:6px 14px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,0.2);user-select:none;">
+                      ${isOpen ? 'Close Garage' : 'Open Garage'}
+                    </div>
+                  </div>
+                </div>
+              `;
+            ]]]

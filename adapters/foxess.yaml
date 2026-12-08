@@ -1,0 +1,104 @@
+# ── Adapter Preset: FoxESS (Cloud or Modbus) ──────────────────────────────────
+# Copy to `packages/energy_adapter.yaml` and replace `inverter_` with your
+# FoxESS device prefix (e.g., `my_foxess_`).
+
+template:
+  - sensor:
+      - name: "NL Solar Power"
+        unique_id: nl_solar_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.inverter_pv_power') | float(0) | round(3) }}"
+
+      - name: "NL Home Load Power"
+        unique_id: nl_home_load_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.inverter_load_power') | float(0) | round(3) }}"
+
+      - name: "NL Grid Import Power"
+        unique_id: nl_grid_import_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.inverter_grid_import_power') | float(0) | round(3) }}"
+
+      - name: "NL Grid Export Power"
+        unique_id: nl_grid_export_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.inverter_grid_export_power') | float(0) | round(3) }}"
+
+      - name: "NL Battery SoC"
+        unique_id: nl_battery_soc
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        state: "{{ states('sensor.inverter_battery_state_of_charge') | float(0) | round(1) }}"
+
+      - name: "NL Battery Charge Power"
+        unique_id: nl_battery_charge_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.inverter_battery_charge_power') | float(0) | round(3) }}"
+
+      - name: "NL Battery Discharge Power"
+        unique_id: nl_battery_discharge_power
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.inverter_battery_discharge_power') | float(0) | round(3) }}"
+
+      - name: "NL Battery Voltage"
+        unique_id: nl_battery_voltage
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+        state: "{{ states('sensor.inverter_battery_voltage') | float(0) | round(1) }}"
+
+      - name: "NL Battery Current"
+        unique_id: nl_battery_current
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+        state: "{{ states('sensor.inverter_battery_current') | float(0) | round(1) }}"
+
+      - name: "NL Battery Temperature"
+        unique_id: nl_battery_temperature
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{{ states('sensor.inverter_battery_temperature') | float(0) | round(1) }}"
+
+      - name: "NL Battery SoH"
+        unique_id: nl_battery_soh
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: "{{ states('sensor.inverter_battery_state_of_health') | float(100) | round(0) }}"
+
+      - name: "NL Battery Capacity"
+        unique_id: nl_battery_capacity
+        unit_of_measurement: "kWh"
+        device_class: energy_storage
+        state: "{{ states('sensor.inverter_battery_capacity_total') | float(20.0) | round(2) }}"
+
+      - name: "NL Battery Throughput"
+        unique_id: nl_battery_throughput
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+        state: "{{ states('sensor.inverter_energy_throughput') | float(0) | round(1) }}"
+
+      - name: "NL Battery Work Mode"
+        unique_id: nl_battery_work_mode
+        icon: mdi:battery-sync
+        state: >-
+          {% if is_state('binary_sensor.inverter_scheduler_enabled', 'on') %}
+            {{ states('select.inverter_scheduler_work_mode') }}
+          {% else %}
+            {{ states('select.inverter_work_mode') }}
+          {% endif %}

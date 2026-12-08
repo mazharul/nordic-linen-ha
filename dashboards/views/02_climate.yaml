@@ -1,0 +1,1160 @@
+title: Climate
+path: climate
+icon: mdi:air-conditioner
+panel: true
+cards:
+  # ── Level 1: Outer Vertical Wrapper (Responsive Mobile + Tablet) ──
+  - type: vertical-stack
+    card_mod:
+      style: |
+        @import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;500;600;700;800&display=swap');
+        :host {
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          min-height: 100vh !important;
+        }
+        #root {
+          width: 100% !important;
+          max-width: 1160px !important;
+          margin: 0 auto !important;
+          padding: 8px 12px 24px 12px !important;
+          background: var(--nl-pill-bg, #F5EAD8) !important;
+          box-sizing: border-box !important;
+          display: flex !important;
+          flex-direction: column !important;
+          gap: 10px !important;
+          min-height: 100vh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+    cards:
+      # ── Row 1: Top Navigation, Status & 1-Tap Master ALL OFF Bar ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              gap: 8px !important;
+              align-items: center !important;
+              height: auto !important;
+              min-height: 42px !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 auto !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+        cards:
+          # [ ← Home ] Pill
+          - type: custom:button-card
+            show_name: false
+            show_icon: false
+            show_state: false
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 16px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+                - cursor: pointer
+              grid:
+                - grid-template-areas: '"btn"'
+                - grid-template-columns: 1fr
+            custom_fields:
+              btn: |
+                [[[
+                  return `
+                    <div style="display:flex;align-items:center;gap:6px;height:100%;">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                      </svg>
+                      <span style="font-family:'Figtree',sans-serif;font-weight:700;font-size:13px;color:var(--primary-text-color, #201E1D);">Home</span>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/home
+
+          # Status & Master 1-Tap Power Bar
+          - type: custom:button-card
+            show_name: false
+            show_state: false
+            show_icon: false
+            styles:
+              card:
+                - border-radius: 9999px
+                - padding: "0 14px"
+                - height: 42px
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+              grid:
+                - grid-template-areas: '"bar"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                bar:
+                  - width: 100%
+                  - justify-self: stretch
+            custom_fields:
+              bar: |
+                [[[
+                  const c = states['climate.home'];
+                  const isOff = !c || c.state === 'off';
+                  const mode = c?.state || 'off';
+                  const target = parseFloat(c?.attributes?.temperature || 21.0).toFixed(1);
+                  const indoor = parseFloat(c?.attributes?.current_temperature || 21.5).toFixed(1);
+
+                  const z1 = states['climate.kitchen_living_kitchen_living']?.state !== 'off';
+                  const z2 = states['climate.beds_1_3_4_beds_1_3_4']?.state !== 'off';
+                  const z3 = states['climate.bed_2_activity_bed_2_activity']?.state !== 'off';
+                  const z4 = states['climate.guest_bed_guest_bed']?.state !== 'off';
+                  const anyZoneOn = z1 || z2 || z3 || z4;
+                  const acActive = !isOff || anyZoneOn;
+
+                  const now = new Date();
+                  const timeStr = now.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+                  let statusBg = 'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))';
+                  let statusColor = 'var(--secondary-text-color, #82796A)';
+                  let statusText = `AC Off · ${indoor}°C`;
+                  let statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>`;
+
+                  if (acActive) {
+                    if (mode === 'cool') {
+                      statusBg = 'rgba(2,132,199,0.14)';
+                      statusColor = '#0284C7';
+                      statusText = `Cooling ${target}° · Indoor ${indoor}°C`;
+                      statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20m7-15-14 10m14 0L5 7"/></svg>`;
+                    } else if (mode === 'heat') {
+                      statusBg = 'rgba(198,113,57,0.14)';
+                      statusColor = '#C67139';
+                      statusText = `Heating ${target}° · Indoor ${indoor}°C`;
+                      statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>`;
+                    } else {
+                      statusBg = 'rgba(32,30,29,0.12)';
+                      statusColor = 'var(--primary-text-color, #201E1D)';
+                      statusText = `${mode.toUpperCase()} ${target}° · Indoor ${indoor}°C`;
+                      statusIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/></svg>`;
+                    }
+                  }
+
+                  let actionHtml = '';
+                  if (acActive) {
+                    actionHtml = `
+                      <div style="background:#DC2626;color:#FFFFFF;padding:0 16px;height:32px;border-radius:9999px;display:inline-flex;align-items:center;gap:6px;font-family:'Figtree',sans-serif;font-weight:800;font-size:12px;letter-spacing:0.04em;cursor:pointer;box-shadow:0 2px 6px rgba(220,38,38,0.35);user-select:none;transition:transform .1s;"
+                           onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate','turn_off',{entity_id:['climate.home','climate.kitchen_living_kitchen_living','climate.beds_1_3_4_beds_1_3_4','climate.bed_2_activity_bed_2_activity','climate.guest_bed_guest_bed']});">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                        <span>ALL OFF</span>
+                      </div>
+                    `;
+                  } else {
+                    actionHtml = `
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <div style="background:rgba(2,132,199,0.10);color:#0284C7;border:1px solid rgba(2,132,199,0.25);padding:0 12px;height:30px;border-radius:9999px;display:inline-flex;align-items:center;gap:5px;font-family:'Figtree',sans-serif;font-weight:700;font-size:11px;cursor:pointer;"
+                             onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_temperature',{entity_id:['climate.home','climate.kitchen_living_kitchen_living','climate.beds_1_3_4_beds_1_3_4','climate.bed_2_activity_bed_2_activity','climate.guest_bed_guest_bed'],temperature:21,hvac_mode:'cool'}); (window.hass || document.querySelector('home-assistant').hass).callService('cover','open_cover',{entity_id:['cover.kitchen_living_kitchen_living_zone_position','cover.beds_1_3_4_beds_1_3_4_zone_position','cover.bed_2_activity_bed_2_activity_zone_position','cover.guest_bed_guest_bed_zone_position']});">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20m7-15-14 10m14 0L5 7"/></svg>
+                          <span>Cool 21°</span>
+                        </div>
+                        <div style="background:rgba(198,113,57,0.10);color:#C67139;border:1px solid rgba(198,113,57,0.25);padding:0 12px;height:30px;border-radius:9999px;display:inline-flex;align-items:center;gap:5px;font-family:'Figtree',sans-serif;font-weight:700;font-size:11px;cursor:pointer;"
+                             onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_temperature',{entity_id:['climate.home','climate.kitchen_living_kitchen_living','climate.beds_1_3_4_beds_1_3_4','climate.bed_2_activity_bed_2_activity','climate.guest_bed_guest_bed'],temperature:21,hvac_mode:'heat'}); (window.hass || document.querySelector('home-assistant').hass).callService('cover','open_cover',{entity_id:['cover.kitchen_living_kitchen_living_zone_position','cover.beds_1_3_4_beds_1_3_4_zone_position','cover.bed_2_activity_bed_2_activity_zone_position','cover.guest_bed_guest_bed_zone_position']});">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>
+                          <span>Heat 21°</span>
+                        </div>
+                      </div>
+                    `;
+                  }
+
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;height:100%;gap:8px;">
+                      <div style="display:inline-flex;align-items:center;gap:6px;background:${statusBg};color:${statusColor};padding:4px 10px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                        ${statusIcon}
+                        <span>${statusText}</span>
+                      </div>
+                      <div style="display:flex;align-items:center;">
+                        ${actionHtml}
+                      </div>
+                      <div style="display:flex;align-items:center;gap:6px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">
+                        <span style="font-family:'Caprasimo',serif;font-size:15px;letter-spacing:-0.02em;">${timeStr}</span>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: more-info
+              entity: climate.home
+
+      # ── Row 2: Main Layout (Responsive Side-by-Side on Tablet, Stacked on Mobile) ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              width: 100% !important;
+              display: flex !important;
+              flex-direction: row !important;
+              gap: 12px !important;
+              box-sizing: border-box !important;
+              align-items: stretch !important;
+            }
+            #root > hui-card:nth-of-type(1) {
+              flex: 0 0 420px !important;
+              width: 420px !important;
+              max-width: 420px !important;
+              min-width: 0 !important;
+              box-sizing: border-box !important;
+            }
+            #root > hui-card:nth-of-type(2) {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+              box-sizing: border-box !important;
+            }
+            @media (max-width: 880px) {
+              #root {
+                flex-direction: column !important;
+                gap: 12px !important;
+              }
+              #root > hui-card:nth-of-type(1) {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+              #root > hui-card:nth-of-type(2) {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+            }
+        cards:
+          # ── Column 1: Whole Home Master Card ──
+          - type: custom:button-card
+            entity: climate.home
+            show_name: false
+            show_icon: false
+            show_state: false
+            styles:
+              card:
+                - background: "var(--nl-border-warm, #EBDDC5)"
+                - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                - border-radius: "26px"
+                - padding: "18px 22px"
+                - box-sizing: "border-box"
+                - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                - display: "flex"
+                - flex-direction: "column"
+                - align-items: "stretch"
+                - min-height: "580px"
+              grid:
+                - grid-template-areas: '"content"'
+                - grid-template-columns: 1fr
+                - justify-items: stretch
+                - align-items: stretch
+              custom_fields:
+                content:
+                  - width: 100%
+                  - justify-self: stretch
+            custom_fields:
+              content: |
+                [[[
+                  const c = states['climate.home'];
+                  const indoor = parseFloat(c?.attributes?.current_temperature || 21.5).toFixed(1);
+                  const target = parseFloat(c?.attributes?.temperature || 21.0).toFixed(1);
+                  const hvacMode = c?.state || 'off';
+                  const isOff = hvacMode === 'off';
+
+                  const zZones = [
+                    states['climate.kitchen_living_kitchen_living'],
+                    states['climate.beds_1_3_4_beds_1_3_4'],
+                    states['climate.bed_2_activity_bed_2_activity'],
+                    states['climate.guest_bed_guest_bed']
+                  ];
+                  const openCount = isOff ? 0 : zZones.filter(z => z && z.state !== 'off').length;
+
+                  const frac = Math.max(0, Math.min(1, (parseFloat(target) - 18) / 10));
+                  const deg = Math.round(frac * 360);
+                  let dialGradient = 'var(--nl-border-stone, #DCD3C4)';
+                  if (!isOff) {
+                    if (hvacMode === 'cool') {
+                      dialGradient = `conic-gradient(#0284C7 ${deg}deg, var(--nl-border-stone, #DCD3C4) ${deg}deg)`;
+                    } else if (hvacMode === 'heat') {
+                      dialGradient = `conic-gradient(#C67139 ${deg}deg, var(--nl-border-stone, #DCD3C4) ${deg}deg)`;
+                    } else {
+                      dialGradient = `conic-gradient(var(--primary-text-color, #201E1D) ${deg}deg, var(--nl-border-stone, #DCD3C4) ${deg}deg)`;
+                    }
+                  }
+
+                  const modeLabel = isOff ? 'SYSTEM OFF' : hvacMode.toUpperCase();
+
+                  const getSegStyle = (mode, isFirst = false) => {
+                    const active = (hvacMode === mode);
+                    const borderLeft = isFirst ? '' : 'border-left: 1px solid rgba(32, 30, 29, 0.14);';
+                    if (active) {
+                      let bg = 'var(--primary-text-color, #201E1D)';
+                      if (mode === 'cool') bg = '#0284C7';
+                      if (mode === 'heat') bg = '#C67139';
+                      return `${borderLeft}background:${bg};color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:all .15s ease;height:100%;font-family:'Figtree',sans-serif;font-weight:700;font-size:12px;`;
+                    }
+                    return `${borderLeft}background:transparent;color:var(--primary-text-color, #201E1D);display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:all .15s ease;height:100%;font-family:'Figtree',sans-serif;font-weight:600;font-size:12px;`;
+                  };
+
+                  return `
+                    <div style="display:flex;flex-direction:column;min-height:540px;justify-content:space-between;align-items:center;width:100%;box-sizing:border-box;">
+                      <!-- Card Header: Title + Big Master Power Switch -->
+                      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                        <div style="text-align:left;">
+                          <div style="font-family:'Caprasimo',serif;font-size:24px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.01em;">Whole home</div>
+                          <div style="font-family:'Figtree',sans-serif;font-size:12px;color:var(--secondary-text-color, #82796A);font-weight:600;margin-top:1px;">Actron NEO Central</div>
+                        </div>
+                        <div style="${isOff ? 'background:var(--nl-border-subtle, rgba(32, 30, 29, 0.06));color:var(--secondary-text-color, #82796A);border:1px solid rgba(32,30,29,0.1);' : 'background:#DC2626;color:#FFFFFF;box-shadow:0 2px 6px rgba(220,38,38,0.35);'}padding:0 14px;height:34px;border-radius:9999px;display:flex;align-items:center;gap:6px;font-family:'Figtree',sans-serif;font-weight:700;font-size:12px;cursor:pointer;user-select:none;"
+                             onclick="event.stopPropagation(); if (${isOff}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.home',hvac_mode:'cool'}); } else { (window.hass || document.querySelector('home-assistant').hass).callService('climate','turn_off',{entity_id:['climate.home','climate.kitchen_living_kitchen_living','climate.beds_1_3_4_beds_1_3_4','climate.bed_2_activity_bed_2_activity','climate.guest_bed_guest_bed']}); }">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                          <span>${isOff ? 'OFF' : 'TURN OFF'}</span>
+                        </div>
+                      </div>
+
+                      <!-- Dial Gauge -->
+                      <div style="width:236px;height:236px;border-radius:50%;background:${dialGradient};display:grid;place-items:center;box-shadow:0 2px 8px rgba(46,43,37,0.12);transition:background .3s ease;margin:10px 0;">
+                        <div style="width:182px;height:182px;border-radius:50%;background:var(--nl-border-warm, #EBDDC5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:inset 0 1px 3px rgba(46,43,37,0.08);">
+                          <span style="font-family:'Figtree',sans-serif;font-size:11px;color:${isOff ? 'var(--secondary-text-color, #82796A)' : (hvacMode === 'cool' ? '#0284C7' : '#C67139')};font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">${modeLabel}</span>
+                          <div style="display:flex;align-items:flex-start;margin-top:-2px;">
+                            <span style="font-family:'Caprasimo',serif;font-size:62px;line-height:0.85;color:var(--primary-text-color, #201E1D);letter-spacing:-0.03em;">${target}</span>
+                            <span style="font-family:'Caprasimo',serif;font-size:22px;margin-top:6px;color:var(--primary-text-color, #201E1D);">°</span>
+                          </div>
+                          <span style="font-family:'Figtree',sans-serif;font-size:12px;color:var(--secondary-text-color, #82796A);font-weight:700;margin-top:3px;">Indoor ${indoor}°C</span>
+                          <span style="font-family:'Figtree',sans-serif;font-size:11px;color:${isOff ? 'var(--secondary-text-color, #82796A)' : 'var(--primary-text-color, #201E1D)'};font-weight:600;margin-top:1px;">${openCount} of 4 zones open</span>
+                        </div>
+                      </div>
+
+                      <!-- Round Stepper Buttons -->
+                      <div style="display:flex;align-items:center;gap:24px;margin:6px 0;">
+                        <div style="width:52px;height:52px;border-radius:50%;background:var(--nl-pill-bg, #F5EAD8);border:1px solid rgba(32,30,29,0.1);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 4px rgba(46,43,37,0.08);transition:all .15s ease;"
+                             onclick="event.stopPropagation(); const cur = parseFloat(states['climate.home']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.home', temperature: Math.max(18, cur - 0.5)});">
+                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.8" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                        </div>
+                        <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--secondary-text-color, #82796A);letter-spacing:0.04em;text-transform:uppercase;">Setpoint</span>
+                        <div style="width:52px;height:52px;border-radius:50%;background:var(--nl-pill-bg, #F5EAD8);border:1px solid rgba(32,30,29,0.1);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 4px rgba(46,43,37,0.08);transition:all .15s ease;"
+                             onclick="event.stopPropagation(); const cur = parseFloat(states['climate.home']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.home', temperature: Math.min(28, cur + 0.5)});">
+                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary-text-color, #201E1D)" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </div>
+                      </div>
+
+                      <!-- 5-Segment Mode Selector Bar -->
+                      <div style="width:100%;background:transparent;border:1px solid rgba(32,30,29,0.16);border-radius:999px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;height:40px;box-sizing:border-box;margin-top:6px;">
+                        <div style="${getSegStyle('cool', true)}" onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_hvac_mode', {entity_id: 'climate.home', hvac_mode: 'cool'});">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20M12 2v20m7-15-14 10m14 0L5 7"/></svg>
+                          <span>Cool</span>
+                        </div>
+                        <div style="${getSegStyle('heat')}" onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_hvac_mode', {entity_id: 'climate.home', hvac_mode: 'heat'});">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>
+                          <span>Heat</span>
+                        </div>
+                        <div style="${getSegStyle('auto')}" onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_hvac_mode', {entity_id: 'climate.home', hvac_mode: 'auto'});">
+                          <span>Auto</span>
+                        </div>
+                        <div style="${getSegStyle('fan_only')}" onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_hvac_mode', {entity_id: 'climate.home', hvac_mode: 'fan_only'});">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.8 16.4a6 6 0 0 1-8.6-7l5.4 1.4a6 6 0 0 1 7-8.6l-1.4 5.4a6 6 0 0 1 8.6 7l-5.4-1.4a6 6 0 0 1-7 8.6l1.4-5.4Z"/></svg>
+                          <span>Fan</span>
+                        </div>
+                        <div style="${isOff ? 'background:#DC2626;color:#FFFFFF;border-left:1px solid rgba(32,30,29,0.14);display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-family:\'Figtree\',sans-serif;font-weight:700;font-size:12px;' : 'background:transparent;color:var(--primary-text-color, #201E1D);border-left:1px solid rgba(32,30,29,0.14);display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-family:\'Figtree\',sans-serif;font-weight:600;font-size:12px;'}"
+                             onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'turn_off', {entity_id: ['climate.home','climate.kitchen_living_kitchen_living','climate.beds_1_3_4_beds_1_3_4','climate.bed_2_activity_bed_2_activity','climate.guest_bed_guest_bed']});">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                          <span>Off</span>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+            tap_action:
+              action: more-info
+              entity: climate.home
+
+          # ── Column 2: 4 Zones & Presets ──
+          - type: vertical-stack
+            card_mod:
+              style: |
+                #root {
+                  width: 100% !important;
+                  display: flex !important;
+                  flex-direction: column !important;
+                  gap: 10px !important;
+                  box-sizing: border-box !important;
+                }
+            cards:
+              # ── Zone Grid Row 1 (Kitchen/Living & Beds 1, 3 & 4) ──
+              - type: horizontal-stack
+                card_mod:
+                  style: |
+                    #root {
+                      width: 100% !important;
+                      display: flex !important;
+                      flex-direction: row !important;
+                      gap: 10px !important;
+                      box-sizing: border-box !important;
+                    }
+                    #root > hui-card {
+                      flex: 1 1 0 !important;
+                      min-width: 0 !important;
+                    }
+                    @media (max-width: 600px) {
+                      #root {
+                        flex-direction: column !important;
+                        gap: 10px !important;
+                      }
+                      #root > hui-card {
+                        flex: 1 1 auto !important;
+                        width: 100% !important;
+                      }
+                    }
+                cards:
+                  # Zone 1: Kitchen / Living
+                  - type: custom:button-card
+                    entity: climate.kitchen_living_kitchen_living
+                    show_name: false
+                    show_icon: false
+                    show_state: false
+                    styles:
+                      card:
+                        - background: "var(--nl-border-warm, #EBDDC5)"
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "22px"
+                        - padding: "16px 18px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - min-height: "235px"
+                        - display: "flex"
+                        - flex-direction: "column"
+                        - justify-content: "space-between"
+                      grid:
+                        - grid-template-areas: '"zone"'
+                        - grid-template-columns: 1fr
+                    custom_fields:
+                      zone: |
+                        [[[
+                          const c = states['climate.kitchen_living_kitchen_living'];
+                          const cov = states['cover.kitchen_living_kitchen_living_zone_position'];
+                          const homeC = states['climate.home'];
+                          const isHomeOff = !homeC || homeC.state === 'off';
+                          const homeMode = isHomeOff ? 'cool' : homeC.state;
+
+                          const indoor = parseFloat(c?.attributes?.current_temperature || 21.5).toFixed(1);
+                          const target = parseFloat(c?.attributes?.temperature || 21.0).toFixed(1);
+                          const isZoneActive = !isHomeOff && c && c.state !== 'off';
+
+                          let activeBg = (homeMode === 'heat') ? '#C67139' : '#0284C7';
+                          let stateLabel = 'Standby';
+                          let stateColor = 'var(--secondary-text-color, #82796A)';
+                          let damperText = cov?.state === 'open' ? 'Damper Open' : 'Damper Closed';
+
+                          if (isHomeOff) {
+                            stateLabel = 'Standby';
+                          } else if (isZoneActive) {
+                            stateLabel = (homeMode === 'cool' ? 'Cooling' : 'Heating') + ` to ${target}°`;
+                            stateColor = activeBg;
+                          } else {
+                            stateLabel = 'Closed';
+                          }
+
+                          return `
+                            <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:200px;gap:12px;">
+                              <!-- Top: Icon + Name + Toggle -->
+                              <div style="display:flex;align-items:flex-start;justify-content:space-between;width:100%;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                  <div style="width:36px;height:36px;border-radius:12px;background:${isZoneActive ? (homeMode==='heat'?'rgba(198,113,57,0.16)':'rgba(2,132,199,0.16)'):'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};color:${isZoneActive ? activeBg : 'var(--secondary-text-color, #82796A)'};display:grid;place-items:center;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M2 13a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4z"/><path d="M6 19v2M18 19v2"/></svg>
+                                  </div>
+                                  <div style="text-align:left;">
+                                    <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.01em;">Kitchen / Living</div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:${stateColor};margin-top:1px;">${stateLabel}</div>
+                                  </div>
+                                </div>
+                                <!-- Power Toggle -->
+                                <div style="${isZoneActive ? `background:${activeBg};color:#FFFFFF;box-shadow:0 2px 6px rgba(2,132,199,0.3);` : 'background:var(--nl-border-subtle, rgba(32, 30, 29, 0.06));color:var(--secondary-text-color, #82796A);border:1px solid rgba(32,30,29,0.1);'}padding:0 12px;height:32px;border-radius:9999px;display:flex;align-items:center;gap:5px;font-family:'Figtree',sans-serif;font-weight:700;font-size:11px;cursor:pointer;user-select:none;"
+                                     onclick="event.stopPropagation(); if (${isZoneActive}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','turn_off',{entity_id:'climate.kitchen_living_kitchen_living'}); } else { if (${isHomeOff}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.home',hvac_mode:'cool'}); } (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.kitchen_living_kitchen_living',hvac_mode:'${homeMode}'}); (window.hass || document.querySelector('home-assistant').hass).callService('cover','open_cover',{entity_id:'cover.kitchen_living_kitchen_living_zone_position'}); }">
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                                  <span>${isZoneActive ? 'OPEN' : 'CLOSED'}</span>
+                                </div>
+                              </div>
+
+                              <!-- Middle: Temp readout -->
+                              <div style="display:flex;align-items:baseline;justify-content:space-between;width:100%;margin:4px 0;">
+                                <div style="display:flex;align-items:baseline;gap:3px;">
+                                  <span style="font-family:'Caprasimo',serif;font-size:32px;color:var(--primary-text-color, #201E1D);line-height:1;">${indoor}</span>
+                                  <span style="font-family:'Caprasimo',serif;font-size:16px;color:var(--secondary-text-color, #82796A);">°C</span>
+                                </div>
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;color:var(--secondary-text-color, #82796A);">${damperText}</span>
+                              </div>
+
+                              <!-- Bottom: Setpoint Stepper & Damper Toggle -->
+                              <div style="display:flex;align-items:center;justify-content:space-between;width:100%;padding-top:6px;border-top:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Target</span>
+                                <div style="display:flex;align-items:center;background:var(--nl-pill-bg, #F5EAD8);border:1px solid rgba(32,30,29,0.1);border-radius:9999px;padding:2px 4px;gap:6px;">
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.kitchen_living_kitchen_living']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.kitchen_living_kitchen_living', temperature: Math.max(18, cur - 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                                  </div>
+                                  <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:800;color:var(--primary-text-color, #201E1D);min-width:32px;text-align:center;">${target}°</span>
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.kitchen_living_kitchen_living']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.kitchen_living_kitchen_living', temperature: Math.min(26, cur + 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        ]]]
+
+                  # Zone 2: Beds 1, 3 & 4
+                  - type: custom:button-card
+                    entity: climate.beds_1_3_4_beds_1_3_4
+                    show_name: false
+                    show_icon: false
+                    show_state: false
+                    styles:
+                      card:
+                        - background: "var(--nl-border-warm, #EBDDC5)"
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "22px"
+                        - padding: "16px 18px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - min-height: "235px"
+                        - display: "flex"
+                        - flex-direction: "column"
+                        - justify-content: "space-between"
+                      grid:
+                        - grid-template-areas: '"zone"'
+                        - grid-template-columns: 1fr
+                    custom_fields:
+                      zone: |
+                        [[[
+                          const c = states['climate.beds_1_3_4_beds_1_3_4'];
+                          const cov = states['cover.beds_1_3_4_beds_1_3_4_zone_position'];
+                          const homeC = states['climate.home'];
+                          const isHomeOff = !homeC || homeC.state === 'off';
+                          const homeMode = isHomeOff ? 'cool' : homeC.state;
+
+                          const indoor = parseFloat(c?.attributes?.current_temperature || 21.5).toFixed(1);
+                          const target = parseFloat(c?.attributes?.temperature || 21.0).toFixed(1);
+                          const isZoneActive = !isHomeOff && c && c.state !== 'off';
+
+                          let activeBg = (homeMode === 'heat') ? '#C67139' : '#0284C7';
+                          let stateLabel = 'Standby';
+                          let stateColor = 'var(--secondary-text-color, #82796A)';
+                          let damperText = cov?.state === 'open' ? 'Damper Open' : 'Damper Closed';
+
+                          if (isHomeOff) {
+                            stateLabel = 'Standby';
+                          } else if (isZoneActive) {
+                            stateLabel = (homeMode === 'cool' ? 'Cooling' : 'Heating') + ` to ${target}°`;
+                            stateColor = activeBg;
+                          } else {
+                            stateLabel = 'Closed';
+                          }
+
+                          return `
+                            <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:200px;gap:12px;">
+                              <!-- Top: Icon + Name + Toggle -->
+                              <div style="display:flex;align-items:flex-start;justify-content:space-between;width:100%;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                  <div style="width:36px;height:36px;border-radius:12px;background:${isZoneActive ? (homeMode==='heat'?'rgba(198,113,57,0.16)':'rgba(2,132,199,0.16)'):'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};color:${isZoneActive ? activeBg : 'var(--secondary-text-color, #82796A)'};display:grid;place-items:center;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>
+                                  </div>
+                                  <div style="text-align:left;">
+                                    <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.01em;">Beds 1, 3 & 4</div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:${stateColor};margin-top:1px;">${stateLabel}</div>
+                                  </div>
+                                </div>
+                                <!-- Power Toggle -->
+                                <div style="${isZoneActive ? `background:${activeBg};color:#FFFFFF;box-shadow:0 2px 6px rgba(2,132,199,0.3);` : 'background:var(--nl-border-subtle, rgba(32, 30, 29, 0.06));color:var(--secondary-text-color, #82796A);border:1px solid rgba(32,30,29,0.1);'}padding:0 12px;height:32px;border-radius:9999px;display:flex;align-items:center;gap:5px;font-family:'Figtree',sans-serif;font-weight:700;font-size:11px;cursor:pointer;user-select:none;"
+                                     onclick="event.stopPropagation(); if (${isZoneActive}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','turn_off',{entity_id:'climate.beds_1_3_4_beds_1_3_4'}); } else { if (${isHomeOff}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.home',hvac_mode:'cool'}); } (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.beds_1_3_4_beds_1_3_4',hvac_mode:'${homeMode}'}); (window.hass || document.querySelector('home-assistant').hass).callService('cover','open_cover',{entity_id:'cover.beds_1_3_4_beds_1_3_4_zone_position'}); }">
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                                  <span>${isZoneActive ? 'OPEN' : 'CLOSED'}</span>
+                                </div>
+                              </div>
+
+                              <!-- Middle: Temp readout -->
+                              <div style="display:flex;align-items:baseline;justify-content:space-between;width:100%;margin:4px 0;">
+                                <div style="display:flex;align-items:baseline;gap:3px;">
+                                  <span style="font-family:'Caprasimo',serif;font-size:32px;color:var(--primary-text-color, #201E1D);line-height:1;">${indoor}</span>
+                                  <span style="font-family:'Caprasimo',serif;font-size:16px;color:var(--secondary-text-color, #82796A);">°C</span>
+                                </div>
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;color:var(--secondary-text-color, #82796A);">${damperText}</span>
+                              </div>
+
+                              <!-- Bottom: Setpoint Stepper & Damper Toggle -->
+                              <div style="display:flex;align-items:center;justify-content:space-between;width:100%;padding-top:6px;border-top:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Target</span>
+                                <div style="display:flex;align-items:center;background:var(--nl-pill-bg, #F5EAD8);border:1px solid rgba(32,30,29,0.1);border-radius:9999px;padding:2px 4px;gap:6px;">
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.beds_1_3_4_beds_1_3_4']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.beds_1_3_4_beds_1_3_4', temperature: Math.max(18, cur - 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                                  </div>
+                                  <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:800;color:var(--primary-text-color, #201E1D);min-width:32px;text-align:center;">${target}°</span>
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.beds_1_3_4_beds_1_3_4']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.beds_1_3_4_beds_1_3_4', temperature: Math.min(26, cur + 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        ]]]
+
+              # ── Zone Grid Row 2 (Bed 2 & Activity & Guest Bed) ──
+              - type: horizontal-stack
+                card_mod:
+                  style: |
+                    #root {
+                      width: 100% !important;
+                      display: flex !important;
+                      flex-direction: row !important;
+                      gap: 10px !important;
+                      box-sizing: border-box !important;
+                    }
+                    #root > hui-card {
+                      flex: 1 1 0 !important;
+                      min-width: 0 !important;
+                    }
+                    @media (max-width: 600px) {
+                      #root {
+                        flex-direction: column !important;
+                        gap: 10px !important;
+                      }
+                      #root > hui-card {
+                        flex: 1 1 auto !important;
+                        width: 100% !important;
+                      }
+                    }
+                cards:
+                  # Zone 3: Bed 2 & Activity
+                  - type: custom:button-card
+                    entity: climate.bed_2_activity_bed_2_activity
+                    show_name: false
+                    show_icon: false
+                    show_state: false
+                    styles:
+                      card:
+                        - background: "var(--nl-border-warm, #EBDDC5)"
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "22px"
+                        - padding: "16px 18px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - min-height: "235px"
+                        - display: "flex"
+                        - flex-direction: "column"
+                        - justify-content: "space-between"
+                      grid:
+                        - grid-template-areas: '"zone"'
+                        - grid-template-columns: 1fr
+                    custom_fields:
+                      zone: |
+                        [[[
+                          const c = states['climate.bed_2_activity_bed_2_activity'];
+                          const cov = states['cover.bed_2_activity_bed_2_activity_zone_position'];
+                          const homeC = states['climate.home'];
+                          const isHomeOff = !homeC || homeC.state === 'off';
+                          const homeMode = isHomeOff ? 'cool' : homeC.state;
+
+                          const indoor = parseFloat(c?.attributes?.current_temperature || 21.5).toFixed(1);
+                          const target = parseFloat(c?.attributes?.temperature || 21.0).toFixed(1);
+                          const isZoneActive = !isHomeOff && c && c.state !== 'off';
+
+                          let activeBg = (homeMode === 'heat') ? '#C67139' : '#0284C7';
+                          let stateLabel = 'Standby';
+                          let stateColor = 'var(--secondary-text-color, #82796A)';
+                          let damperText = cov?.state === 'open' ? 'Damper Open' : 'Damper Closed';
+
+                          if (isHomeOff) {
+                            stateLabel = 'Standby';
+                          } else if (isZoneActive) {
+                            stateLabel = (homeMode === 'cool' ? 'Cooling' : 'Heating') + ` to ${target}°`;
+                            stateColor = activeBg;
+                          } else {
+                            stateLabel = 'Closed';
+                          }
+
+                          return `
+                            <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:200px;gap:12px;">
+                              <!-- Top: Icon + Name + Toggle -->
+                              <div style="display:flex;align-items:flex-start;justify-content:space-between;width:100%;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                  <div style="width:36px;height:36px;border-radius:12px;background:${isZoneActive ? (homeMode==='heat'?'rgba(198,113,57,0.16)':'rgba(2,132,199,0.16)'):'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};color:${isZoneActive ? activeBg : 'var(--secondary-text-color, #82796A)'};display:grid;place-items:center;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/></svg>
+                                  </div>
+                                  <div style="text-align:left;">
+                                    <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.01em;">Bed 2 / Activity</div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:${stateColor};margin-top:1px;">${stateLabel}</div>
+                                  </div>
+                                </div>
+                                <!-- Power Toggle -->
+                                <div style="${isZoneActive ? `background:${activeBg};color:#FFFFFF;box-shadow:0 2px 6px rgba(2,132,199,0.3);` : 'background:var(--nl-border-subtle, rgba(32, 30, 29, 0.06));color:var(--secondary-text-color, #82796A);border:1px solid rgba(32,30,29,0.1);'}padding:0 12px;height:32px;border-radius:9999px;display:flex;align-items:center;gap:5px;font-family:'Figtree',sans-serif;font-weight:700;font-size:11px;cursor:pointer;user-select:none;"
+                                     onclick="event.stopPropagation(); if (${isZoneActive}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','turn_off',{entity_id:'climate.bed_2_activity_bed_2_activity'}); } else { if (${isHomeOff}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.home',hvac_mode:'cool'}); } (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.bed_2_activity_bed_2_activity',hvac_mode:'${homeMode}'}); (window.hass || document.querySelector('home-assistant').hass).callService('cover','open_cover',{entity_id:'cover.bed_2_activity_bed_2_activity_zone_position'}); }">
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                                  <span>${isZoneActive ? 'OPEN' : 'CLOSED'}</span>
+                                </div>
+                              </div>
+
+                              <!-- Middle: Temp readout -->
+                              <div style="display:flex;align-items:baseline;justify-content:space-between;width:100%;margin:4px 0;">
+                                <div style="display:flex;align-items:baseline;gap:3px;">
+                                  <span style="font-family:'Caprasimo',serif;font-size:32px;color:var(--primary-text-color, #201E1D);line-height:1;">${indoor}</span>
+                                  <span style="font-family:'Caprasimo',serif;font-size:16px;color:var(--secondary-text-color, #82796A);">°C</span>
+                                </div>
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;color:var(--secondary-text-color, #82796A);">${damperText}</span>
+                              </div>
+
+                              <!-- Bottom: Setpoint Stepper & Damper Toggle -->
+                              <div style="display:flex;align-items:center;justify-content:space-between;width:100%;padding-top:6px;border-top:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Target</span>
+                                <div style="display:flex;align-items:center;background:var(--nl-pill-bg, #F5EAD8);border:1px solid rgba(32,30,29,0.1);border-radius:9999px;padding:2px 4px;gap:6px;">
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.bed_2_activity_bed_2_activity']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.bed_2_activity_bed_2_activity', temperature: Math.max(18, cur - 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                                  </div>
+                                  <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:800;color:var(--primary-text-color, #201E1D);min-width:32px;text-align:center;">${target}°</span>
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.bed_2_activity_bed_2_activity']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.bed_2_activity_bed_2_activity', temperature: Math.min(26, cur + 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        ]]]
+
+                  # Zone 4: Guest Bed
+                  - type: custom:button-card
+                    entity: climate.guest_bed_guest_bed
+                    show_name: false
+                    show_icon: false
+                    show_state: false
+                    styles:
+                      card:
+                        - background: "var(--nl-border-warm, #EBDDC5)"
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "22px"
+                        - padding: "16px 18px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - min-height: "235px"
+                        - display: "flex"
+                        - flex-direction: "column"
+                        - justify-content: "space-between"
+                      grid:
+                        - grid-template-areas: '"zone"'
+                        - grid-template-columns: 1fr
+                    custom_fields:
+                      zone: |
+                        [[[
+                          const c = states['climate.guest_bed_guest_bed'];
+                          const cov = states['cover.guest_bed_guest_bed_zone_position'];
+                          const homeC = states['climate.home'];
+                          const isHomeOff = !homeC || homeC.state === 'off';
+                          const homeMode = isHomeOff ? 'cool' : homeC.state;
+
+                          const indoor = parseFloat(c?.attributes?.current_temperature || 21.5).toFixed(1);
+                          const target = parseFloat(c?.attributes?.temperature || 21.0).toFixed(1);
+                          const isZoneActive = !isHomeOff && c && c.state !== 'off';
+
+                          let activeBg = (homeMode === 'heat') ? '#C67139' : '#0284C7';
+                          let stateLabel = 'Standby';
+                          let stateColor = 'var(--secondary-text-color, #82796A)';
+                          let damperText = cov?.state === 'open' ? 'Damper Open' : 'Damper Closed';
+
+                          if (isHomeOff) {
+                            stateLabel = 'Standby';
+                          } else if (isZoneActive) {
+                            stateLabel = (homeMode === 'cool' ? 'Cooling' : 'Heating') + ` to ${target}°`;
+                            stateColor = activeBg;
+                          } else {
+                            stateLabel = 'Closed';
+                          }
+
+                          return `
+                            <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;min-height:200px;gap:12px;">
+                              <!-- Top: Icon + Name + Toggle -->
+                              <div style="display:flex;align-items:flex-start;justify-content:space-between;width:100%;">
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                  <div style="width:36px;height:36px;border-radius:12px;background:${isZoneActive ? (homeMode==='heat'?'rgba(198,113,57,0.16)':'rgba(2,132,199,0.16)'):'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};color:${isZoneActive ? activeBg : 'var(--secondary-text-color, #82796A)'};display:grid;place-items:center;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v11M21 7v11M3 13h18M7 10h10a2 2 0 0 1 2 2v1H5v-1a2 2 0 0 1 2-2z"/></svg>
+                                  </div>
+                                  <div style="text-align:left;">
+                                    <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);letter-spacing:-0.01em;">Guest Bed</div>
+                                    <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:${stateColor};margin-top:1px;">${stateLabel}</div>
+                                  </div>
+                                </div>
+                                <!-- Power Toggle -->
+                                <div style="${isZoneActive ? `background:${activeBg};color:#FFFFFF;box-shadow:0 2px 6px rgba(2,132,199,0.3);` : 'background:var(--nl-border-subtle, rgba(32, 30, 29, 0.06));color:var(--secondary-text-color, #82796A);border:1px solid rgba(32,30,29,0.1);'}padding:0 12px;height:32px;border-radius:9999px;display:flex;align-items:center;gap:5px;font-family:'Figtree',sans-serif;font-weight:700;font-size:11px;cursor:pointer;user-select:none;"
+                                     onclick="event.stopPropagation(); if (${isZoneActive}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','turn_off',{entity_id:'climate.guest_bed_guest_bed'}); } else { if (${isHomeOff}) { (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.home',hvac_mode:'cool'}); } (window.hass || document.querySelector('home-assistant').hass).callService('climate','set_hvac_mode',{entity_id:'climate.guest_bed_guest_bed',hvac_mode:'${homeMode}'}); (window.hass || document.querySelector('home-assistant').hass).callService('cover','open_cover',{entity_id:'cover.guest_bed_guest_bed_zone_position'}); }">
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                                  <span>${isZoneActive ? 'OPEN' : 'CLOSED'}</span>
+                                </div>
+                              </div>
+
+                              <!-- Middle: Temp readout -->
+                              <div style="display:flex;align-items:baseline;justify-content:space-between;width:100%;margin:4px 0;">
+                                <div style="display:flex;align-items:baseline;gap:3px;">
+                                  <span style="font-family:'Caprasimo',serif;font-size:32px;color:var(--primary-text-color, #201E1D);line-height:1;">${indoor}</span>
+                                  <span style="font-family:'Caprasimo',serif;font-size:16px;color:var(--secondary-text-color, #82796A);">°C</span>
+                                </div>
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;color:var(--secondary-text-color, #82796A);">${damperText}</span>
+                              </div>
+
+                              <!-- Bottom: Setpoint Stepper & Damper Toggle -->
+                              <div style="display:flex;align-items:center;justify-content:space-between;width:100%;padding-top:6px;border-top:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                                <span style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--secondary-text-color, #82796A);text-transform:uppercase;letter-spacing:0.04em;">Target</span>
+                                <div style="display:flex;align-items:center;background:var(--nl-pill-bg, #F5EAD8);border:1px solid rgba(32,30,29,0.1);border-radius:9999px;padding:2px 4px;gap:6px;">
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.guest_bed_guest_bed']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.guest_bed_guest_bed', temperature: Math.max(18, cur - 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                                  </div>
+                                  <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:800;color:var(--primary-text-color, #201E1D);min-width:32px;text-align:center;">${target}°</span>
+                                  <div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--nl-border-warm, #EBDDC5);color:var(--primary-text-color, #201E1D);"
+                                       onclick="event.stopPropagation(); const cur = parseFloat(states['climate.guest_bed_guest_bed']?.attributes?.temperature || 21.0); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.guest_bed_guest_bed', temperature: Math.min(26, cur + 0.5)});">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        ]]]
+
+              # ── Row 3: Presets (Quiet, Turbo, Continuous Fan, Away) ──
+              - type: horizontal-stack
+                card_mod:
+                  style: |
+                    #root {
+                      width: 100% !important;
+                      display: flex !important;
+                      flex-direction: row !important;
+                      gap: 8px !important;
+                      box-sizing: border-box !important;
+                    }
+                    #root > hui-card {
+                      flex: 1 1 0 !important;
+                      min-width: 0 !important;
+                    }
+                    @media (max-width: 600px) {
+                      #root {
+                        display: grid !important;
+                        grid-template-columns: 1fr 1fr !important;
+                        gap: 8px !important;
+                      }
+                    }
+                cards:
+                  # Preset 1: Quiet
+                  - type: custom:button-card
+                    entity: switch.home_quiet_mode
+                    show_name: false
+                    show_state: false
+                    show_icon: false
+                    styles:
+                      card:
+                        - background: >
+                            [[[
+                              const isQuiet = (entity && entity.state === 'on');
+                              return isQuiet ? '#C67139' : 'var(--nl-border-warm, #EBDDC5)';
+                            ]]]
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "18px"
+                        - padding: "12px 14px"
+                        - min-height: "82px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - cursor: "pointer"
+                      grid:
+                        - grid-template-areas: '"preset"'
+                        - grid-template-columns: 1fr
+                        - justify-items: start
+                        - align-items: center
+                    custom_fields:
+                      preset: |
+                        [[[
+                          const isQuiet = (entity && entity.state === 'on');
+                          const titleColor = isQuiet ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)';
+                          const subColor = isQuiet ? '#FFFFFF' : 'var(--secondary-text-color, #82796A)';
+                          const status = isQuiet ? 'ON' : 'OFF';
+                          return `
+                            <div style="display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:left;width:100%;">
+                              <span style="font-family:'Caprasimo',serif;font-size:16px;color:${titleColor};">Quiet</span>
+                              <span style="font-family:'Figtree',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;color:${subColor};">${status}</span>
+                            </div>
+                          `;
+                        ]]]
+                    tap_action:
+                      action: call-service
+                      service: switch.toggle
+                      service_data:
+                        entity_id: switch.home_quiet_mode
+
+                  # Preset 2: Turbo
+                  - type: custom:button-card
+                    entity: switch.home_turbo_mode
+                    show_name: false
+                    show_state: false
+                    show_icon: false
+                    styles:
+                      card:
+                        - background: >
+                            [[[
+                              const isTurbo = (entity && entity.state === 'on');
+                              return isTurbo ? '#C67139' : 'var(--nl-border-warm, #EBDDC5)';
+                            ]]]
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "18px"
+                        - padding: "12px 14px"
+                        - min-height: "82px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - cursor: "pointer"
+                      grid:
+                        - grid-template-areas: '"preset"'
+                        - grid-template-columns: 1fr
+                        - justify-items: start
+                        - align-items: center
+                    custom_fields:
+                      preset: |
+                        [[[
+                          const isTurbo = (entity && entity.state === 'on');
+                          const titleColor = isTurbo ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)';
+                          const subColor = isTurbo ? '#FFFFFF' : 'var(--secondary-text-color, #82796A)';
+                          const status = isTurbo ? 'ON' : 'OFF';
+                          return `
+                            <div style="display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:left;width:100%;">
+                              <span style="font-family:'Caprasimo',serif;font-size:16px;color:${titleColor};">Turbo</span>
+                              <span style="font-family:'Figtree',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;color:${subColor};">${status}</span>
+                            </div>
+                          `;
+                        ]]]
+                    tap_action:
+                      action: call-service
+                      service: switch.toggle
+                      service_data:
+                        entity_id: switch.home_turbo_mode
+
+                  # Preset 3: Fan
+                  - type: custom:button-card
+                    entity: switch.home_continuous_fan
+                    show_name: false
+                    show_state: false
+                    show_icon: false
+                    styles:
+                      card:
+                        - background: >
+                            [[[
+                              const isFan = (entity && entity.state === 'on');
+                              return isFan ? '#C67139' : 'var(--nl-border-warm, #EBDDC5)';
+                            ]]]
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "18px"
+                        - padding: "12px 14px"
+                        - min-height: "82px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - cursor: "pointer"
+                      grid:
+                        - grid-template-areas: '"preset"'
+                        - grid-template-columns: 1fr
+                        - justify-items: start
+                        - align-items: center
+                    custom_fields:
+                      preset: |
+                        [[[
+                          const isFan = (entity && entity.state === 'on');
+                          const titleColor = isFan ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)';
+                          const subColor = isFan ? '#FFFFFF' : 'var(--secondary-text-color, #82796A)';
+                          const status = isFan ? 'ON' : 'OFF';
+                          return `
+                            <div style="display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:left;width:100%;">
+                              <span style="font-family:'Caprasimo',serif;font-size:16px;color:${titleColor};">Fan</span>
+                              <span style="font-family:'Figtree',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;color:${subColor};">${status}</span>
+                            </div>
+                          `;
+                        ]]]
+                    tap_action:
+                      action: call-service
+                      service: switch.toggle
+                      service_data:
+                        entity_id: switch.home_continuous_fan
+
+                  # Preset 4: Away
+                  - type: custom:button-card
+                    entity: switch.home_away_mode
+                    show_name: false
+                    show_state: false
+                    show_icon: false
+                    styles:
+                      card:
+                        - background: >
+                            [[[
+                              const isAway = (entity && entity.state === 'on');
+                              return isAway ? '#C67139' : 'var(--nl-border-warm, #EBDDC5)';
+                            ]]]
+                        - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+                        - border-radius: "18px"
+                        - padding: "12px 14px"
+                        - min-height: "82px"
+                        - box-sizing: "border-box"
+                        - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.12)"
+                        - cursor: "pointer"
+                      grid:
+                        - grid-template-areas: '"preset"'
+                        - grid-template-columns: 1fr
+                        - justify-items: start
+                        - align-items: center
+                    custom_fields:
+                      preset: |
+                        [[[
+                          const isAway = (entity && entity.state === 'on');
+                          const titleColor = isAway ? '#FFFFFF' : 'var(--primary-text-color, #201E1D)';
+                          const subColor = isAway ? '#FFFFFF' : 'var(--secondary-text-color, #82796A)';
+                          const status = isAway ? 'ON' : 'OFF';
+                          return `
+                            <div style="display:flex;flex-direction:column;gap:2px;justify-content:center;text-align:left;width:100%;">
+                              <span style="font-family:'Caprasimo',serif;font-size:16px;color:${titleColor};">Away</span>
+                              <span style="font-family:'Figtree',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;color:${subColor};">${status}</span>
+                            </div>
+                          `;
+                        ]]]
+                    tap_action:
+                      action: call-service
+                      service: switch.toggle
+                      service_data:
+                        entity_id: switch.home_away_mode
+
+      # ── Row 3: Smart Night AC Cycle & Peak Battery Guard Card ──
+      - type: custom:button-card
+        entity: input_boolean.smart_night_ac_enabled
+        triggers_update:
+          - input_boolean.smart_night_ac_enabled
+          - input_boolean.smart_night_ac_paused
+          - input_boolean.night_ac_beds_1_3_4
+          - input_boolean.night_ac_guest_bed
+          - input_boolean.ac_peak_battery_guard
+          - input_number.night_ac_off_temp
+          - input_number.night_ac_on_temp
+          - climate.beds_1_3_4_beds_1_3_4
+          - climate.guest_bed_guest_bed
+          - climate.home
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - background: "var(--nl-surface, #FFFDF9)"
+            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+            - border-radius: "24px"
+            - padding: "18px 20px"
+            - box-sizing: "border-box"
+            - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+            - pointer-events: auto
+          grid:
+            - grid-template-areas: '"body"'
+            - grid-template-columns: 1fr
+          custom_fields:
+            body:
+              - pointer-events: auto
+              - z-index: 10
+        custom_fields:
+          body: |
+            [[[
+              if (typeof window !== 'undefined' && hass) window.hass = hass;
+              const enabled = states['input_boolean.smart_night_ac_enabled']?.state === 'on';
+              const paused = states['input_boolean.smart_night_ac_paused']?.state === 'on';
+              const useBeds = states['input_boolean.night_ac_beds_1_3_4']?.state === 'on';
+              const useGuest = states['input_boolean.night_ac_guest_bed']?.state === 'on';
+              const peakGuard = states['input_boolean.ac_peak_battery_guard']?.state === 'on';
+              const offT = parseFloat(states['input_number.night_ac_off_temp']?.state || '20.0');
+              const onT = parseFloat(states['input_number.night_ac_on_temp']?.state || '24.0');
+              const bedsT = states['climate.beds_1_3_4_beds_1_3_4']?.attributes?.current_temperature;
+              const guestT = states['climate.guest_bed_guest_bed']?.attributes?.current_temperature;
+
+              const stopEvt = 'onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"';
+              const pill = (active, bgOn, colOn) => `background:${active ? bgOn : 'var(--nl-pill-bg, #F5EAD8)'};color:${active ? colOn : 'var(--secondary-text-color, #82796A)'};border:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));padding:8px 14px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:6px;`;
+
+              const badgeText = !enabled ? 'Manual Mode' : (paused ? `Paused · Watching ≥ ${onT.toFixed(1)}°C` : 'Armed (22:00–06:00)');
+              const badgeBg = !enabled ? 'rgba(32,30,29,0.07)' : (paused ? 'rgba(2,132,199,0.12)' : 'rgba(46,94,42,0.12)');
+              const badgeCol = !enabled ? 'var(--secondary-text-color, #82796A)' : (paused ? '#0284C7' : '#2E5E2A');
+
+              return `
+                <div style="display:flex;flex-direction:column;gap:14px;width:100%;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div style="width:36px;height:36px;border-radius:12px;background:var(--nl-border-warm, #EBDDC5);display:flex;align-items:center;justify-content:center;color:var(--primary-text-color, #201E1D);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                        </svg>
+                      </div>
+                      <div>
+                        <div style="font-family:'Caprasimo',serif;font-size:18px;color:var(--primary-text-color, #201E1D);line-height:1.2;">Smart Night AC & Battery Guard</div>
+                        <div style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;color:var(--secondary-text-color, #82796A);">Auto-pause at ${offT.toFixed(1)}°C (15m) · Resume at ${onT.toFixed(1)}°C · 6 AM cutoff</div>
+                      </div>
+                    </div>
+                    <div style="background:${badgeBg};color:${badgeCol};padding:4px 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;">
+                      ${badgeText}
+                    </div>
+                  </div>
+
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                    <div ${stopEvt}
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('input_boolean','toggle',{entity_id:'input_boolean.smart_night_ac_enabled'});"
+                         style="${pill(enabled, '#2E5E2A', '#FFFFFF')}">
+                      <span>Night Cycle: ${enabled ? 'ON' : 'OFF (Manual)'}</span>
+                    </div>
+
+                    <div ${stopEvt}
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('input_boolean','toggle',{entity_id:'input_boolean.night_ac_beds_1_3_4'});"
+                         style="${pill(useBeds, '#C67139', '#FFFFFF')}">
+                      <span>Beds 1·3·4${bedsT !== undefined ? ' (' + bedsT + '°)' : ''}: ${useBeds ? 'ON' : 'OFF'}</span>
+                    </div>
+
+                    <div ${stopEvt}
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('input_boolean','toggle',{entity_id:'input_boolean.night_ac_guest_bed'});"
+                         style="${pill(useGuest, '#C67139', '#FFFFFF')}">
+                      <span>Guest Bed${guestT !== undefined ? ' (' + guestT + '°)' : ''}: ${useGuest ? 'ON' : 'OFF'}</span>
+                    </div>
+
+                    <div ${stopEvt}
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('input_boolean','toggle',{entity_id:'input_boolean.ac_peak_battery_guard'});"
+                         style="${pill(peakGuard, 'rgba(46,94,42,0.14)', '#2E5E2A')}">
+                      <span>Peak Battery Guard (&lt;20%): ${peakGuard ? 'ON' : 'OFF'}</span>
+                    </div>
+                  </div>
+
+                  <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                    <div style="flex:1 1 220px;display:flex;align-items:center;justify-content:space-between;background:var(--nl-pill-bg, #F5EAD8);padding:10px 14px;border-radius:14px;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                      <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Pause Off Temp</span>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <div ${stopEvt}
+                             onclick="event.stopPropagation(); const nv = Math.max(18, Math.round((${offT} - 0.5) * 2) / 2); (window.hass || document.querySelector('home-assistant').hass).callService('input_number','set_value',{entity_id:'input_number.night_ac_off_temp',value:nv});"
+                             style="width:28px;height:28px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);user-select:none;">-</div>
+                        <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;min-width:44px;text-align:center;">${offT.toFixed(1)}°C</span>
+                        <div ${stopEvt}
+                             onclick="event.stopPropagation(); const nv = Math.min(24, Math.round((${offT} + 0.5) * 2) / 2); (window.hass || document.querySelector('home-assistant').hass).callService('input_number','set_value',{entity_id:'input_number.night_ac_off_temp',value:nv});"
+                             style="width:28px;height:28px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);user-select:none;">+</div>
+                      </div>
+                    </div>
+
+                    <div style="flex:1 1 220px;display:flex;align-items:center;justify-content:space-between;background:var(--nl-pill-bg, #F5EAD8);padding:10px 14px;border-radius:14px;border:1px solid var(--nl-border-subtle, rgba(32, 30, 29, 0.06));">
+                      <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;color:var(--primary-text-color, #201E1D);">Resume On Temp</span>
+                      <div style="display:flex;align-items:center;gap:6px;">
+                        <div ${stopEvt}
+                             onclick="event.stopPropagation(); const nv = Math.max(22, Math.round((${onT} - 0.5) * 2) / 2); (window.hass || document.querySelector('home-assistant').hass).callService('input_number','set_value',{entity_id:'input_number.night_ac_on_temp',value:nv});"
+                             style="width:28px;height:28px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);user-select:none;">-</div>
+                        <span style="font-family:'Figtree',sans-serif;font-size:13px;font-weight:700;min-width:44px;text-align:center;">${onT.toFixed(1)}°C</span>
+                        <div ${stopEvt}
+                             onclick="event.stopPropagation(); const nv = Math.min(28, Math.round((${onT} + 0.5) * 2) / 2); (window.hass || document.querySelector('home-assistant').hass).callService('input_number','set_value',{entity_id:'input_number.night_ac_on_temp',value:nv});"
+                             style="width:28px;height:28px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.10);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:800;color:var(--primary-text-color, #201E1D);user-select:none;">+</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            ]]]

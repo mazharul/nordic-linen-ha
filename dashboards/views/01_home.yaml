@@ -1,0 +1,2078 @@
+title: Home
+path: home
+icon: mdi:home
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    column_span: 2
+    columns: 2
+    cards:
+      - type: custom:clock-weather-card
+        entity: weather.home
+        sun_entity: sun.sun
+        temperature_sensor: sensor.home_weather_temp
+        hide_forecast_section: true
+        time_format: 24
+        date_pattern: EEEE d MMMM
+        locale: en-AU
+        show_humidity: false
+        animated_icon: true
+        card_mod:
+          style: |
+            clock-weather-card-today-right-wrap-top {
+              font-size: 1.6rem;
+              font-weight: 700;
+              line-height: 1.15;
+            }
+      - type: custom:button-card
+        entity: sensor.weather_hourly_forecast
+        show_name: false
+        show_icon: false
+        show_state: false
+        tap_action:
+          action: more-info
+          target:
+            entity_id: weather.home
+        styles:
+          card:
+            - background: "var(--nl-surface, #FFFDF9)"
+            - border: "1px solid var(--nl-border, rgba(32, 30, 29, 0.08))"
+            - border-radius: "24px"
+            - padding: "16px 20px"
+            - box-sizing: "border-box"
+            - box-shadow: "0 1px 3px rgba(46, 43, 37, 0.08)"
+            - min-height: "172px"
+            - display: "flex"
+            - flex-direction: "column"
+            - justify-content: "space-between"
+          grid:
+            - grid-template-areas: '"body"'
+            - grid-template-columns: 1fr
+        custom_fields:
+          body: |
+            [[[
+              const sensor = states['sensor.weather_hourly_forecast'];
+              const fcList = (sensor && sensor.attributes && Array.isArray(sensor.attributes.forecast))
+                ? sensor.attributes.forecast
+                : [];
+
+              const maxToday = states['sensor.home_weather_temp_max_0'] ? states['sensor.home_weather_temp_max_0'].state : '33';
+              const minToday = states['sensor.home_weather_temp_min_0'] ? states['sensor.home_weather_temp_min_0'].state : '19';
+              const rainChanceToday = states['sensor.home_weather_rain_chance_0'] ? states['sensor.home_weather_rain_chance_0'].state : null;
+
+              if (fcList.length === 0) {
+                return `
+                  <div style="display:flex;align-items:center;justify-content:center;height:140px;color:var(--secondary-text-color, #82796A);font-family:'Figtree',sans-serif;font-size:13px;">
+                    Loading BOM Hourly Forecast...
+                  </div>
+                `;
+              }
+
+              const hours = fcList.slice(0, 14);
+              const temps = hours.map(h => parseFloat(h.temperature) || 0);
+              const minT = Math.min(...temps) - 1.5;
+              const maxT = Math.max(...temps) + 1.5;
+              const rng = Math.max(maxT - minT, 4);
+
+              const stepX = 52;
+              const startX = 26;
+              const totalW = startX * 2 + (hours.length - 1) * stepX;
+              const chartH = 140;
+
+              const pts = [];
+              for (let i = 0; i < hours.length; i++) {
+                const x = startX + i * stepX;
+                const y = 68 - ((temps[i] - minT) / rng) * 38;
+                pts.push({ x, y, temp: temps[i], data: hours[i] });
+              }
+
+              // Build smooth Catmull-Rom to Cubic Bezier path
+              let pathD = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+              for (let i = 0; i < pts.length - 1; i++) {
+                const p0 = pts[Math.max(i - 1, 0)];
+                const p1 = pts[i];
+                const p2 = pts[i + 1];
+                const p3 = pts[Math.min(i + 2, pts.length - 1)];
+
+                const cp1x = p1.x + (p2.x - p0.x) / 6.0;
+                const cp1y = p1.y + (p2.y - p0.y) / 6.0;
+                const cp2x = p2.x - (p3.x - p1.x) / 6.0;
+                const cp2y = p2.y - (p3.y - p1.y) / 6.0;
+
+                pathD += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+              }
+
+              const fillPathD = `${pathD} L ${pts[pts.length - 1].x.toFixed(1)},90 L ${pts[0].x.toFixed(1)},90 Z`;
+
+              const sun = states['sun.sun'];
+              let riseMin = 6 * 60;
+              let setMin = 19 * 60 + 30;
+              if (sun && sun.attributes) {
+                const rd = new Date(sun.attributes.next_rising);
+                const sd = new Date(sun.attributes.next_setting);
+                if (!isNaN(rd.getTime())) riseMin = rd.getHours() * 60 + rd.getMinutes();
+                if (!isNaN(sd.getTime())) setMin = sd.getHours() * 60 + sd.getMinutes();
+              }
+
+              function isNightHour(rawDate, cond, isNow) {
+                const c = (cond || '').toLowerCase();
+                if (c.includes('night')) return true;
+                if (c.includes('sunny')) return false;
+                if (isNow && sun && sun.state === 'below_horizon') return true;
+                const d = new Date(rawDate);
+                if (isNaN(d.getTime())) return false;
+                const mins = d.getHours() * 60 + d.getMinutes();
+                return mins >= setMin || mins < riseMin;
+              }
+
+              function moonBehind(x, y, opacity = 1) {
+                const mx = x + 4.8;
+                const my = y - 4.6;
+                return `
+                  <g opacity="${opacity}">
+                    <path d="M ${(mx - 0.1).toFixed(1)},${(my - 4.2).toFixed(1)} A 4.2,4.2 0 1,0 ${(mx + 3.6).toFixed(1)},${(my + 2.1).toFixed(1)} A 3.5,3.5 0 0,1 ${(mx - 0.1).toFixed(1)},${(my - 4.2).toFixed(1)} Z" fill="#6366F1" />
+                  </g>
+                `;
+              }
+
+              function getIcon(cond, x, y, night) {
+                const c = (cond || '').toLowerCase();
+                const hasRain = c.includes('rain') || c.includes('shower') || c.includes('pour');
+                const hasStorm = c.includes('storm') || c.includes('lightning');
+
+                if (hasStorm) {
+                  const moon = night ? moonBehind(x, y) : '';
+                  const drops = hasRain ? `
+                    <line x1="${x-4.5}" y1="${y+4.8}" x2="${x-5.5}" y2="${y+7.8}" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round" />
+                    <line x1="${x+4.2}" y1="${y+4.8}" x2="${x+3.2}" y2="${y+7.8}" stroke="#0284C7" stroke-width="1.3" stroke-linecap="round" />
+                  ` : '';
+                  return `
+                    ${moon}
+                    <path d="M ${x-5},${y-2} a 3.5,3.5 0 0,1 6,-2 a 4.5,4.5 0 0,1 5,4 a 3,3 0 0,1 -2,3 l -9,0 a 2.5,2.5 0 0,1 0,-5 z" fill="#64748B" />
+                    <polygon points="${x-0.5},${y+2} ${x-2.5},${y+6} ${x+0.2},${y+6} ${x-1.5},${y+9.5} ${x+2.2},${y+4.2} ${x+0.2},${y+4.2}" fill="#F59E0B" />
+                    ${drops}
+                  `;
+                } else if (hasRain) {
+                  const moon = night ? moonBehind(x, y) : '';
+                  return `
+                    ${moon}
+                    <path d="M ${x-5},${y-2} a 3.5,3.5 0 0,1 6,-2 a 4.5,4.5 0 0,1 5,4 a 3,3 0 0,1 -2,3 l -9,0 a 2.5,2.5 0 0,1 0,-5 z" fill="#64748B" />
+                    <line x1="${x-3.2}" y1="${y+4.8}" x2="${x-4.2}" y2="${y+8}" stroke="#0284C7" stroke-width="1.4" stroke-linecap="round" />
+                    <line x1="${x+0.3}" y1="${y+5.2}" x2="${x-0.7}" y2="${y+8.4}" stroke="#0284C7" stroke-width="1.4" stroke-linecap="round" />
+                    <line x1="${x+3.6}" y1="${y+4.8}" x2="${x+2.6}" y2="${y+8}" stroke="#0284C7" stroke-width="1.4" stroke-linecap="round" />
+                  `;
+                } else if (c.includes('night') || (night && (c.includes('clear') || c === ''))) {
+                  return `
+                    <path d="M ${(x - 0.1).toFixed(1)},${(y - 5.8).toFixed(1)} A 5.8,5.8 0 1,0 ${(x + 5.1).toFixed(1)},${(y + 2.7).toFixed(1)} A 5.0,5.0 0 0,1 ${(x - 0.1).toFixed(1)},${(y - 5.8).toFixed(1)} Z" fill="#6366F1" />
+                  `;
+                } else if (c.includes('sunny') || c.includes('clear')) {
+                  return `
+                    <circle cx="${x}" cy="${y}" r="4.5" fill="#F59E0B" />
+                    <line x1="${x}" y1="${y-7}" x2="${x}" y2="${y-9}" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round" />
+                    <line x1="${x}" y1="${y+7}" x2="${x}" y2="${y+9}" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round" />
+                    <line x1="${x-7}" y1="${y}" x2="${x-9}" y2="${y}" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round" />
+                    <line x1="${x+7}" y1="${y}" x2="${x+9}" y2="${y}" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round" />
+                  `;
+                } else if (c.includes('partly')) {
+                  const back = night
+                    ? moonBehind(x, y)
+                    : `<circle cx="${(x + 4.2).toFixed(1)}" cy="${(y - 4.2).toFixed(1)}" r="3.4" fill="#F59E0B" />`;
+                  return `
+                    ${back}
+                    <path d="M ${x-5},${y-1} a 3.5,3.5 0 0,1 6,-2 a 4.5,4.5 0 0,1 5,4 a 3,3 0 0,1 -2,3 l -9,0 a 2.5,2.5 0 0,1 0,-5 z" fill="#94A3B8" />
+                  `;
+                } else {
+                  const moon = night ? moonBehind(x, y, 0.75) : '';
+                  return `
+                    ${moon}
+                    <path d="M ${x-5},${y-1} a 3.5,3.5 0 0,1 6,-2 a 4.5,4.5 0 0,1 5,4 a 3,3 0 0,1 -2,3 l -9,0 a 2.5,2.5 0 0,1 0,-5 z" fill="#94A3B8" />
+                  `;
+                }
+              }
+
+              let markersHtml = '';
+              let labelsHtml = '';
+
+              for (let i = 0; i < pts.length; i++) {
+                const p = pts[i];
+                const rawDate = p.data.datetime || '';
+                let timeLabel = '';
+                if (i === 0) {
+                  timeLabel = 'Now';
+                } else {
+                  const d = new Date(rawDate);
+                  if (!isNaN(d.getTime())) {
+                    timeLabel = d.toLocaleTimeString('en-AU', { hour: 'numeric', hour12: true }).replace(' ', '');
+                  } else {
+                    timeLabel = rawDate.substr(11, 5);
+                  }
+                }
+
+                const tempVal = Math.round(p.temp);
+                const isPeak = (p.temp === Math.max(...temps));
+                const isNow = (i === 0);
+
+                // Temperature label directly above the point
+                markersHtml += `
+                  <text x="${p.x}" y="${(p.y - 8).toFixed(1)}"
+                        text-anchor="middle"
+                        font-family="'Figtree', sans-serif"
+                        font-size="${isPeak ? '12px' : '11px'}"
+                        font-weight="${isPeak || isNow ? '800' : '700'}"
+                        fill="${isPeak ? '#C2410C' : 'var(--primary-text-color, #201E1D)'}">
+                    ${tempVal}°
+                  </text>
+                  <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}"
+                          r="${isNow ? '4.5' : isPeak ? '4' : '3'}"
+                          fill="${isNow ? '#E07A5F' : 'var(--nl-surface, #FFFDF9)'}"
+                          stroke="${isPeak ? '#C2410C' : '#E07A5F'}"
+                          stroke-width="${isNow ? '2.5' : '2'}" />
+                `;
+
+                // Weather Icon at y=98 (use live current condition for "Now" slot)
+                const liveCond = (isNow && states['weather.home'] && !['unknown', 'unavailable'].includes(states['weather.home'].state))
+                  ? states['weather.home'].state
+                  : p.data.condition;
+                const night = isNightHour(rawDate, liveCond, isNow);
+                labelsHtml += getIcon(liveCond, p.x, 98, night);
+
+                // Hour Label at y=117
+                labelsHtml += `
+                  <text x="${p.x}" y="117"
+                        text-anchor="middle"
+                        font-family="'Figtree', sans-serif"
+                        font-size="10.5px"
+                        font-weight="${isNow ? '700' : '600'}"
+                        fill="${isNow ? 'var(--primary-text-color, #201E1D)' : 'var(--secondary-text-color, #82796A)'}">
+                    ${timeLabel}
+                  </text>
+                `;
+
+                // Rain chance badge at y=131
+                const rainChance = p.data.precipitation_probability;
+                if (rainChance && rainChance >= 20) {
+                  labelsHtml += `
+                    <text x="${p.x}" y="131"
+                          text-anchor="middle"
+                          font-family="'Figtree', sans-serif"
+                          font-size="9.5px"
+                          font-weight="700"
+                          fill="#0284C7">
+                      ${rainChance}%
+                    </text>
+                  `;
+                }
+              }
+
+              return `
+                <div style="display:flex;flex-direction:column;width:100%;height:100%;justify-content:space-between;gap:8px;">
+                  <!-- Card Header -->
+                  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div style="width:28px;height:28px;border-radius:8px;background:var(--nl-pill-bg, #F5EAD8);display:flex;align-items:center;justify-content:center;color:#E07A5F;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+                        </svg>
+                      </div>
+                      <div>
+                        <div style="font-family:'Caprasimo',serif;font-size:16px;color:var(--primary-text-color, #201E1D);line-height:1.1;">Hourly Temperature Curve</div>
+                        <div style="font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;color:var(--secondary-text-color, #82796A);">Home Forecast · Bureau of Meteorology</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <div style="background:${(parseFloat(maxToday) >= 35 || states['binary_sensor.bom_weather_warning_active']?.attributes?.heatwave) ? 'rgba(220,38,38,0.14)' : 'var(--nl-pill-bg, #F5EAD8)'};padding:4px 10px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;color:var(--primary-text-color, #201E1D);display:flex;align-items:center;gap:6px;border:1px solid ${(parseFloat(maxToday) >= 35 || states['binary_sensor.bom_weather_warning_active']?.attributes?.heatwave) ? 'rgba(220,38,38,0.34)' : 'var(--nl-border-subtle, rgba(32, 30, 29, 0.06))'};">
+                        <span style="color:${(parseFloat(maxToday) >= 35 || states['binary_sensor.bom_weather_warning_active']?.attributes?.heatwave) ? '#DC2626' : '#C2410C'};">▲ ${maxToday}°</span>
+                        <span style="color:var(--secondary-text-color, #82796A);opacity:0.4;">|</span>
+                        <span style="color:#0284C7;">▼ ${minToday}°</span>
+                      </div>
+                      ${rainChanceToday ? `
+                        <div style="background:var(--nl-rain-pill-bg, #E0F2FE);color:#0284C7;padding:4px 8px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:11px;font-weight:700;display:flex;align-items:center;gap:3px;">
+                          <span>💧</span><span>${rainChanceToday}%</span>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+
+                  <!-- Horizontal Scrollable SVG Temperature Curve Strip -->
+                  <div style="width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;">
+                    <svg viewBox="0 0 ${totalW} ${chartH}" style="width:${totalW}px;height:${chartH}px;display:block;">
+                      <defs>
+                        <linearGradient id="tempCurveGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#E07A5F" stop-opacity="0.32" />
+                          <stop offset="60%" stop-color="#E07A5F" stop-opacity="0.08" />
+                          <stop offset="100%" stop-color="#E07A5F" stop-opacity="0.0" />
+                        </linearGradient>
+                      </defs>
+
+                      <!-- Gradient Fill Area under Curve -->
+                      <path d="${fillPathD}" fill="url(#tempCurveGrad)" />
+
+                      <!-- Smooth Temperature Curve Line -->
+                      <path d="${pathD}" fill="none" stroke="#E07A5F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+
+                      <!-- Node Points and Temperature Labels -->
+                      ${markersHtml}
+
+                      <!-- Condition Icons, Hours & Rain Percentages -->
+                      ${labelsHtml}
+                    </svg>
+                  </div>
+                </div>
+              `;
+            ]]]
+  # ── Active BOM Weather Warning Banner (Hidden automatically when no warning) ──
+  - type: grid
+    column_span: 2
+    visibility:
+      - condition: state
+        entity: binary_sensor.bom_weather_warning_active
+        state: "on"
+    cards:
+      - type: custom:button-card
+        grid_options:
+          columns: full
+        entity: sensor.home_weather_warnings
+        triggers_update:
+          - sensor.home_weather_warnings
+          - binary_sensor.bom_weather_warning_active
+          - sensor.home_weather_temp_max_0
+          - sensor.home_weather_uv_max_index_0
+          - sensor.home_weather_uv_category_0
+          - sensor.home_weather_fire_danger_0
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: more-info
+          entity: sensor.home_weather_warnings
+        styles:
+          card:
+            - border-radius: 20px
+            - padding: 12px 18px
+            - box-shadow: var(--ha-card-box-shadow, 0 2px 10px rgba(28, 25, 23, 0.06))
+            - background: |
+                [[[
+                  var w = states['sensor.home_weather_warnings']?.attributes?.warnings || [];
+                  var blob = (w.map(x => (x.type || '') + ' ' + (x.short_title || '')).join(' ')).toLowerCase();
+                  var fd = states['sensor.home_weather_fire_danger_0']?.state || '';
+                  if (blob.includes('heat')) {
+                    return 'linear-gradient(135deg, rgba(220, 38, 38, 0.16) 0%, rgba(234, 88, 12, 0.08) 55%, rgba(0, 0, 0, 0) 100%), var(--ha-card-background, #FFFDF9)';
+                  } else if (blob.includes('fire') || fd === 'Extreme' || fd === 'Catastrophic') {
+                    return 'linear-gradient(135deg, rgba(185, 28, 28, 0.18) 0%, rgba(220, 38, 38, 0.06) 60%, rgba(0, 0, 0, 0) 100%), var(--ha-card-background, #FFFDF9)';
+                  } else if (blob.includes('flood') || blob.includes('rain')) {
+                    return 'linear-gradient(135deg, rgba(2, 132, 199, 0.16) 0%, rgba(14, 165, 233, 0.06) 60%, rgba(0, 0, 0, 0) 100%), var(--ha-card-background, #FFFDF9)';
+                  }
+                  return 'linear-gradient(135deg, rgba(217, 119, 6, 0.16) 0%, rgba(245, 158, 11, 0.06) 60%, rgba(0, 0, 0, 0) 100%), var(--ha-card-background, #FFFDF9)';
+                ]]]
+            - border: |
+                [[[
+                  var w = states['sensor.home_weather_warnings']?.attributes?.warnings || [];
+                  var blob = (w.map(x => (x.type || '') + ' ' + (x.short_title || '')).join(' ')).toLowerCase();
+                  var fd = states['sensor.home_weather_fire_danger_0']?.state || '';
+                  if (blob.includes('heat')) return '1px solid rgba(220, 38, 38, 0.44)';
+                  if (blob.includes('fire') || fd === 'Extreme' || fd === 'Catastrophic') return '1px solid rgba(185, 28, 28, 0.46)';
+                  if (blob.includes('flood') || blob.includes('rain')) return '1px solid rgba(2, 132, 199, 0.42)';
+                  return '1px solid rgba(217, 119, 6, 0.44)';
+                ]]]
+          grid:
+            - grid-template-areas: '"banner"'
+            - grid-template-columns: 1fr
+            - grid-template-rows: 1fr
+        custom_fields:
+          banner: |
+            [[[
+              var wlist = Array.isArray(states['sensor.home_weather_warnings']?.attributes?.warnings)
+                ? states['sensor.home_weather_warnings'].attributes.warnings
+                : [];
+              var fd = states['sensor.home_weather_fire_danger_0']?.state || '';
+              var maxT = states['sensor.home_weather_temp_max_0']?.state;
+              var uvIdx = states['sensor.home_weather_uv_max_index_0']?.state;
+              var uvCat = states['sensor.home_weather_uv_category_0']?.state;
+
+              var primary = wlist[0] || null;
+              var blob = (wlist.map(x => (x.type || '') + ' ' + (x.short_title || '')).join(' ')).toLowerCase();
+              var isHeat = blob.includes('heat');
+              var isFire = blob.includes('fire') || (!primary && (fd === 'Extreme' || fd === 'Catastrophic'));
+              var isFlood = blob.includes('flood') || blob.includes('rain');
+              var isStorm = blob.includes('storm') || blob.includes('wind') || blob.includes('cyclone');
+
+              var accent = isHeat ? '#DC2626' : (isFire ? '#B91C1C' : (isFlood ? '#0284C7' : '#D97706'));
+              var accentBg = isHeat ? 'rgba(220,38,38,0.14)' : (isFire ? 'rgba(185,28,28,0.16)' : (isFlood ? 'rgba(2,132,199,0.14)' : 'rgba(217,119,6,0.16)'));
+              var icon = isHeat ? 'mdi:weather-sunny-alert' : (isFire ? 'mdi:fire-alert' : (isFlood ? 'mdi:home-flood' : (isStorm ? 'mdi:weather-lightning' : 'mdi:alert-outline')));
+
+              var grp = primary && primary.warning_group_type === 'major' ? 'BOM MAJOR WARNING' : (primary ? 'BOM WARNING' : 'BOM FIRE DANGER');
+              var shortTag = primary ? (primary.short_title || 'Weather Alert') : (fd + ' Fire Danger');
+              var title = primary ? (primary.title || shortTag) : (fd + ' Fire Danger Rating for Today');
+              var extraCount = Math.max(0, wlist.length - 1);
+
+              var expStr = '';
+              if (primary && primary.expiry_time) {
+                var d = new Date(primary.expiry_time);
+                if (!isNaN(d.getTime())) {
+                  var day = d.toLocaleDateString('en-AU', { weekday: 'short' });
+                  var tm = d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+                  expStr = 'Until ' + day + ' ' + tm;
+                }
+              }
+
+              var pills = [];
+              if (maxT && !['unknown','unavailable'].includes(maxT)) {
+                pills.push(`<span style="padding:4px 10px;border-radius:999px;background:${accentBg};color:${accent};font-size:11.5px;font-weight:800;white-space:nowrap;">Peak ${Math.round(parseFloat(maxT))}°C</span>`);
+              }
+              if (uvIdx && !['unknown','unavailable'].includes(uvIdx)) {
+                pills.push(`<span style="padding:4px 10px;border-radius:999px;background:rgba(217,119,6,0.14);color:#D97706;font-size:11.5px;font-weight:800;white-space:nowrap;">UV ${Math.round(parseFloat(uvIdx))}${uvCat && !['unknown','unavailable'].includes(uvCat) ? ' · ' + uvCat : ''}</span>`);
+              }
+              if (fd && !['unknown','unavailable','No Rating'].includes(fd)) {
+                var fdCol = (fd === 'Extreme' || fd === 'Catastrophic') ? '#DC2626' : (fd === 'High' ? '#EA580C' : 'var(--secondary-text-color, #57534E)');
+                pills.push(`<span style="padding:4px 10px;border-radius:999px;background:rgba(234,88,12,0.12);color:${fdCol};font-size:11.5px;font-weight:800;white-space:nowrap;">Fire: ${fd}</span>`);
+              }
+              if (expStr) {
+                pills.push(`<span style="padding:4px 10px;border-radius:999px;background:rgba(148,163,184,0.14);color:var(--secondary-text-color, #57534E);font-size:11.5px;font-weight:700;white-space:nowrap;">${expStr}</span>`);
+              }
+
+              return `
+                <style>
+                  @keyframes bomPulse {
+                    0%, 100% { opacity: 1; transform: scale(1); }
+                    50% { opacity: 0.45; transform: scale(0.85); }
+                  }
+                  .bom-dot { animation: bomPulse 1.8s ease-in-out infinite; }
+                </style>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;flex-wrap:wrap;text-align:left;font-variant-numeric:tabular-nums;">
+                  <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 320px;">
+                    <div style="width:40px;height:40px;border-radius:12px;background:${accentBg};border:1px solid ${accent}44;display:grid;place-items:center;flex-shrink:0;">
+                      <ha-icon icon="${icon}" style="--mdc-icon-size:22px;color:${accent};"></ha-icon>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                        <span class="bom-dot" style="width:7px;height:7px;border-radius:50%;background:${accent};flex-shrink:0;"></span>
+                        <span style="font-size:11px;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:${accent};">${grp}</span>
+                        ${extraCount > 0 ? `<span style="padding:1px 7px;border-radius:999px;background:${accentBg};color:${accent};font-size:10.5px;font-weight:800;">+${extraCount} more</span>` : ''}
+                      </div>
+                      <div style="font-size:15px;font-weight:800;color:var(--primary-text-color);line-height:1.25;">${title}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    ${pills.join('')}
+                  </div>
+                </div>
+              `;
+            ]]]
+  # ── Status & Utilities Ribbon (Left: Household Status & Alerts | Right: Controls & Switchers) ──
+  - type: grid
+    column_span: 2
+    columns: 2
+    cards:
+      - type: custom:mushroom-chips-card
+        alignment: start
+        card_mod:
+          style: |
+            ha-card {
+              --chip-spacing: 6px;
+              --chip-padding: 0 10px;
+              --chip-height: 32px;
+              --chip-font-size: 12px;
+              --chip-font-weight: 600;
+              --chip-icon-size: 17px;
+              --chip-background: var(--card-background-color, #FFFFFF);
+              --chip-border-width: 1px;
+              --chip-border-color: var(--ha-card-border-color, rgba(226, 232, 240, 0.85));
+              --chip-box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+              --chip-border-radius: 9999px;
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+            .chip-container {
+              justify-content: flex-start !important;
+              flex-wrap: nowrap !important;
+              overflow-x: auto !important;
+              scrollbar-width: none !important;
+            }
+        chips:
+          - type: conditional
+            conditions:
+              - condition: state
+                entity_id: input_boolean.solar_precooling_active
+                state: "on"
+            chip:
+              type: template
+              icon: mdi:snowflake-thermometer
+              icon_color: cyan
+              content: "Solar Pre-Cooling"
+              tap_action:
+                action: navigate
+                navigation_path: /tablet-panel/climate
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.qrevo_l_pro_water_shortage
+                state: "on"
+            chip:
+              type: template
+              icon: mdi:water-alert
+              icon_color: red
+              content: "Refill Vacuum Water"
+              tap_action:
+                action: navigate
+                navigation_path: /tablet-panel/vacuum
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: binary_sensor.qrevo_l_pro_dock_dirty_water_box
+                state: "on"
+            chip:
+              type: template
+              icon: mdi:water-remove
+              icon_color: red
+              content: "Empty Dock Tank"
+              tap_action:
+                action: navigate
+                navigation_path: /tablet-panel/vacuum
+          - type: conditional
+            conditions:
+              - condition: numeric_state
+                entity: sensor.front_door_battery
+                below: 20
+            chip:
+              type: template
+              icon: mdi:battery-alert
+              icon_color: amber
+              content: >-
+                Doorbell {{ states('sensor.front_door_battery') }}%
+              tap_action:
+                action: navigate
+                navigation_path: /tablet-panel/cameras
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: cover.garage_door
+                state: "open"
+            chip:
+              type: template
+              icon: mdi:garage-open
+              icon_color: amber
+              content: "Garage Open"
+              tap_action:
+                action: more-info
+                entity: cover.garage_door
+          - type: template
+            entity: person.home_owner
+            icon: >-
+              {% if is_state('person.home_owner', 'home') %}
+                mdi:account-check
+              {% else %}
+                mdi:account-arrow-right
+              {% endif %}
+            icon_color: >-
+              {% if is_state('person.home_owner', 'home') %}
+                green
+              {% else %}
+                grey
+              {% endif %}
+            content: >-
+              {% if is_state('person.home_owner', 'home') %}
+                Owner · Home
+              {% else %}
+                Owner · Away
+              {% endif %}
+            tap_action:
+              action: more-info
+          - type: template
+            icon: >-
+              {% if is_state('sun.sun', 'below_horizon') %}
+                mdi:weather-sunset-up
+              {% else %}
+                mdi:weather-sunset-down
+              {% endif %}
+            icon_color: amber
+            content: >-
+              {% if is_state('sun.sun', 'below_horizon') %}
+                {% set r = state_attr('sun.sun', 'next_rising') %}
+                Sunrise {{ as_timestamp(r, 0) | timestamp_custom('%H:%M', true) }}
+              {% else %}
+                {% set s = state_attr('sun.sun', 'next_setting') %}
+                Sunset {{ as_timestamp(s, 0) | timestamp_custom('%H:%M', true) }}
+              {% endif %}
+
+      - type: custom:mushroom-chips-card
+        alignment: end
+        card_mod:
+          style: |
+            ha-card {
+              --chip-spacing: 6px;
+              --chip-padding: 0 10px;
+              --chip-height: 32px;
+              --chip-font-size: 12px;
+              --chip-font-weight: 600;
+              --chip-icon-size: 17px;
+              --chip-background: var(--card-background-color, #FFFFFF);
+              --chip-border-width: 1px;
+              --chip-border-color: var(--ha-card-border-color, rgba(226, 232, 240, 0.85));
+              --chip-box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+              --chip-border-radius: 9999px;
+              background: transparent !important;
+              border: none !important;
+              box-shadow: none !important;
+            }
+            .chip-container {
+              justify-content: flex-end !important;
+              flex-wrap: nowrap !important;
+              overflow-x: auto !important;
+              scrollbar-width: none !important;
+            }
+        chips:
+          - type: template
+            entity: input_boolean.kids_internet_cutoff
+            icon: >-
+              {% if is_state('input_boolean.kids_internet_cutoff', 'on') %}
+                mdi:shield-moon
+              {% else %}
+                mdi:shield-check
+              {% endif %}
+            icon_color: >-
+              {% if is_state('input_boolean.kids_internet_cutoff', 'on') %}
+                purple
+              {% else %}
+                green
+              {% endif %}
+            content: >-
+              {% if is_state('input_boolean.kids_internet_cutoff', 'on') %}
+                Kids Bedtime
+              {% else %}
+                Kids Online
+              {% endif %}
+            tap_action:
+              action: toggle
+          - type: template
+            entity: switch.tablet_wall_plug
+            icon: >-
+              {% if is_state('switch.tablet_wall_plug', 'on') %}
+                mdi:power-plug
+              {% else %}
+                mdi:tablet
+              {% endif %}
+            icon_color: >-
+              {% set live = states('sensor.wall_tablet_battery') %}
+              {% set lk = states('sensor.wall_tablet_battery_last_known') %}
+              {% set b = (live if live not in ['unknown', 'unavailable', 'none', ''] else lk) | float(50) %}
+              {% if b < 20 %}
+                red
+              {% elif is_state('switch.tablet_wall_plug', 'on') %}
+                green
+              {% else %}
+                teal
+              {% endif %}
+            content: >-
+              {% set live = states('sensor.wall_tablet_battery') %}
+              {% set lk = states('sensor.wall_tablet_battery_last_known') %}
+              {% set b = live if live not in ['unknown', 'unavailable', 'none', ''] else (lk if lk not in ['unknown', 'unavailable', 'none', ''] else '—') %}
+              Tablet {{ b ~ '%' if b != '—' else b }}{% if is_state('switch.tablet_wall_plug', 'on') %} ⚡{% endif %}
+            tap_action:
+              action: call-service
+              service: switch.toggle
+              target:
+                entity_id: switch.tablet_wall_plug
+          - type: template
+            entity: input_select.tablet_theme
+            icon: >-
+              {% set t = states('input_select.tablet_theme') %}
+              {% if t == 'nordic-linen-dark' %}
+                mdi:weather-night
+              {% elif t == 'nordic-linen-light' %}
+                mdi:weather-sunny
+              {% else %}
+                mdi:theme-light-dark
+              {% endif %}
+            icon_color: >-
+              {% set t = states('input_select.tablet_theme') %}
+              {% if t == 'nordic-linen-dark' or (t == 'nordic-linen' and is_state('sun.sun', 'below_horizon')) %}
+                indigo
+              {% else %}
+                amber
+              {% endif %}
+            content: >-
+              {% set t = states('input_select.tablet_theme') %}
+              {% if t == 'nordic-linen-dark' %}
+                Night
+              {% elif t == 'nordic-linen-light' %}
+                Day
+              {% else %}
+                Auto · {{ 'Night' if is_state('sun.sun', 'below_horizon') else 'Day' }}
+              {% endif %}
+            tap_action:
+              action: call-service
+              service: script.cycle_tablet_theme
+          - type: template
+            entity: sensor.energy_monthly_insights
+            icon: mdi:chart-donut
+            icon_color: deep-orange
+            content: >-
+              {% set s = states('sensor.energy_monthly_insights') %}
+              Insights ${{ s if s not in ['unknown', 'unavailable', 'none', ''] else '--' }}
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/energy-insights
+  - type: grid
+    column_span: 2
+    columns: 4
+    cards:
+      - type: custom:button-card
+        entity: climate.home
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: CLIMATE
+        custom_fields:
+          ico: |
+            [[[
+              var st = entity.state;
+              var isOff = ['off','unavailable','unknown'].includes(st);
+              var isHeat = st === 'heat';
+              var isCool = st === 'cool' || st === 'auto' || st === 'heat_cool';
+              var col = isOff ? 'var(--secondary-text-color, #78716C)' : (isHeat ? '#C67139' : '#0284C7');
+              if (isOff) {
+                return `
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:block;">
+                    <rect x="2.5" y="4.5" width="19" height="10" rx="2.5"/>
+                    <line x1="6" y1="11.5" x2="18" y2="11.5"/>
+                    <circle cx="17.5" cy="8" r="0.9" fill="${col}" stroke="none"/>
+                    <path d="M7 18.5c0-1 .8-1.5 1.5-1.5M12 19c0-1 .8-1.5 1.5-1.5M17 18.5c0-1 .8-1.5 1.5-1.5" opacity="0.4"/>
+                  </svg>
+                `;
+              }
+              return `
+                <style>
+                  @keyframes clSpin { to { transform: rotate(360deg); } }
+                  @keyframes clBreeze { 0%, 100% { opacity: 0.3; transform: translateY(0px); } 50% { opacity: 0.95; transform: translateY(1.8px); } }
+                  .cl-fan { transform-origin: 12px 12px; animation: clSpin ${isCool ? '2.4s' : '3.2s'} linear infinite; }
+                  .cl-wave { animation: clBreeze 1.8s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .cl-fan, .cl-wave { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;">
+                  <circle cx="12" cy="12" r="10.2" fill="${col}" opacity="0.12"/>
+                  <g class="cl-fan" fill="${col}">
+                    <path d="M12 12 C10.6 8.5, 11.2 4.8, 13.6 4.4 C15.4 4.1, 16.2 6.8, 13.8 10.6 Z"/>
+                    <path d="M12 12 C15.5 11.4, 18.7 13.2, 18.2 15.6 C17.8 17.4, 15.1 17.2, 12.6 13.6 Z"/>
+                    <path d="M12 12 C10.4 15.2, 7.2 16.6, 5.7 14.7 C4.6 13.3, 6.2 11.0, 10.3 11.3 Z"/>
+                    <circle cx="12" cy="12" r="2.1"/>
+                  </g>
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var c = entity.attributes.current_temperature;
+              return (c !== undefined && c !== null) ? Math.round(c) + '°' : '--';
+            ]]]
+          secondary: |
+            [[[
+              if (['off','unavailable','unknown'].includes(entity.state)) return 'Off';
+              var mode = entity.state.charAt(0).toUpperCase() + entity.state.slice(1);
+              var t = entity.attributes.temperature;
+              return t ? ('Set to ' + t + '°') : mode;
+            ]]]
+          actions: |
+            [[[
+              const state = entity.state;
+              const isOff = ['off', 'unavailable', 'unknown'].includes(state);
+              const isCool = state === 'cool';
+              const isHeat = state === 'heat';
+              const temp = entity.attributes.temperature || 21;
+
+              const btnBase = "display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;cursor:pointer;user-select:none;transition:all 0.15s ease;-webkit-tap-highlight-color:transparent;";
+
+              const coolStyle = isCool
+                ? `${btnBase}background:#0284C7;color:#FFFFFF;border:1px solid #0284C7;box-shadow:0 2px 6px rgba(2,132,199,0.35);font-weight:700;`
+                : `${btnBase}background:rgba(2,132,199,0.08);color:#0284C7;border:1px solid rgba(2,132,199,0.22);`;
+
+              const heatStyle = isHeat
+                ? `${btnBase}background:#C67139;color:#FFFFFF;border:1px solid #C67139;box-shadow:0 2px 6px rgba(198,113,57,0.35);font-weight:700;`
+                : `${btnBase}background:rgba(198,113,57,0.08);color:#C67139;border:1px solid rgba(198,113,57,0.22);`;
+
+              const offStyle = isOff
+                ? `${btnBase}background:rgba(0,0,0,0.06);color:#78716C;border:1px solid rgba(0,0,0,0.12);`
+                : `${btnBase}background:var(--nl-danger-bg, #FEE2E2);color:#DC2626;border:1px solid rgba(220,38,38,0.25);`;
+
+              let stepperHtml = '';
+              if (!isOff) {
+                stepperHtml = `
+                  <div style="display:inline-flex;align-items:center;background:rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.08);border-radius:9999px;height:34px;padding:0 4px;margin-right:4px;">
+                    <div style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--primary-text-color);"
+                         onclick="event.stopPropagation(); const cur = parseFloat(states['climate.home'].attributes.temperature || 20.5); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.home', temperature: Math.max(16, cur - 0.5)});">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+                    </div>
+                    <span style="font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;padding:0 4px;color:var(--primary-text-color);">${temp}°</span>
+                    <div style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--primary-text-color);"
+                         onclick="event.stopPropagation(); const cur = parseFloat(states['climate.home'].attributes.temperature || 20.5); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_temperature', {entity_id: 'climate.home', temperature: Math.min(30, cur + 0.5)});">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                    </div>
+                  </div>
+                `;
+              }
+
+              return `
+                <div style="display:flex;align-items:center;gap:8px;" onclick="event.stopPropagation();">
+                  ${stepperHtml}
+                  <div style="${coolStyle}" onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_hvac_mode', {entity_id: 'climate.home', hvac_mode: 'cool'});">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M2 12h20M12 2v20m7-15-14 10m14 0L5 7"/></svg>
+                    Cool
+                  </div>
+                  <div style="${heatStyle}" onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_hvac_mode', {entity_id: 'climate.home', hvac_mode: 'heat'});">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>
+                    Heat
+                  </div>
+                  <div style="${offStyle}" onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', 'set_hvac_mode', {entity_id: 'climate.home', hvac_mode: 'off'});">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:${isOff ? '0px' : '4px'};"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+                    ${isOff ? '' : 'Off'}
+                  </div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l actions" "ico value actions" "ico secondary actions"'
+            - grid-template-columns: 34px auto 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[ return ['off','unavailable','unknown'].includes(entity.state) ? 'var(--primary-text-color)' : (entity.state === 'heat' ? '#C67139' : '#0284C7') ]]]
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+            actions:
+              - justify-self: end
+              - align-self: center
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/climate
+      - type: custom:button-card
+        entity: binary_sensor.front_door_motion
+        triggers_update:
+          - binary_sensor.front_door_motion
+          - binary_sensor.front_door_ding
+          - sensor.doorbell_snapshots
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: FRONT DOOR
+        custom_fields:
+          ico: |
+            [[[
+              const ding = states['binary_sensor.front_door_ding']?.state === 'on';
+              const lastMotion = entity?.attributes?.lastMotionTime;
+              const motion = (entity && entity.state === 'on') || (lastMotion && (Date.now() - new Date(lastMotion).getTime()) < 300000);
+              const col = ding ? '#DC2626' : (motion ? '#D97706' : 'var(--secondary-text-color, #78716C)');
+              return `
+                <style>
+                  @keyframes fdRing { 0% { transform: scale(0.75); opacity: 0.85; } 100% { transform: scale(1.45); opacity: 0; } }
+                  @keyframes fdShake { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-10deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-7deg); } 80% { transform: rotate(7deg); } }
+                  .fd-ripple { transform-origin: 12px 12px; animation: fdRing ${ding ? '0.9s' : '1.8s'} ease-out infinite; }
+                  .fd-bell { transform-origin: 12px 12px; animation: fdShake 0.7s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .fd-ripple, .fd-bell { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;overflow:visible;">
+                  ${(ding || motion) ? `<circle cx="12" cy="12" r="9.5" stroke="${col}" stroke-width="1.6" class="fd-ripple"/>` : ''}
+                  <g class="${ding ? 'fd-bell' : ''}">
+                    <rect x="6" y="3" width="12" height="18" rx="3.5" fill="${(ding || motion) ? col : 'none'}" fill-opacity="${(ding || motion) ? '0.14' : '0'}" stroke="${col}" stroke-width="1.9"/>
+                    <circle cx="12" cy="9.2" r="2.7" stroke="${col}" stroke-width="1.7"/>
+                    <circle cx="12" cy="9.2" r="1" fill="${col}"/>
+                    <circle cx="12" cy="16.2" r="1.6" fill="${col}"/>
+                  </g>
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              const ding = states['binary_sensor.front_door_ding'];
+              if (ding && ding.state === 'on') return 'Doorbell ringing';
+              if (entity && entity.state === 'on') return 'Motion detected';
+              const lastMotion = entity?.attributes?.lastMotionTime;
+              if (lastMotion && (Date.now() - new Date(lastMotion).getTime()) < 300000) {
+                return 'Motion detected';
+              }
+              return 'All quiet';
+            ]]]
+          secondary: |
+            [[[
+              const lastMotion = entity?.attributes?.lastMotionTime;
+              const lastDing = states['binary_sensor.front_door_ding']?.attributes?.lastDingTime;
+              const tM = lastMotion ? new Date(lastMotion).getTime() : 0;
+              const tD = lastDing ? new Date(lastDing).getTime() : 0;
+              const latest = Math.max(tM, tD);
+              if (!latest || isNaN(latest)) return 'Tap for cameras';
+              const d = new Date(latest);
+              const label = tD >= tM ? 'Last ring' : 'Last motion';
+              const timeStr = d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: false });
+              const dateStr = d.toLocaleDateString('en-AU', { month: 'short', day: 'numeric' });
+              return `${label}: ${dateStr} ${timeStr}`;
+            ]]]
+          actions: |
+            [[[
+              const btnBase = "display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;cursor:pointer;user-select:none;transition:all 0.15s ease;-webkit-tap-highlight-color:transparent;";
+              return `
+                <div style="display:flex;align-items:center;gap:8px;"
+                     onclick="event.stopPropagation();"
+                     onpointerdown="event.stopPropagation();"
+                     ontouchstart="event.stopPropagation();">
+                  <div style="${btnBase}background:rgba(0,0,0,0.05);color:var(--primary-text-color);border:1px solid rgba(0,0,0,0.1);"
+                       onpointerdown="event.stopPropagation();"
+                       ontouchstart="event.stopPropagation();"
+                       onclick="event.stopPropagation(); window.history.pushState(null, '', '/tablet-panel/doorbell'); window.dispatchEvent(new CustomEvent('location-changed'));">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    Doorbell
+                  </div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l actions" "ico value actions" "ico secondary actions"'
+            - grid-template-columns: 34px auto 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[
+                    const ding = states['binary_sensor.front_door_ding'];
+                    const lastMotion = entity?.attributes?.lastMotionTime;
+                    const active = (ding && ding.state === 'on') || (entity && entity.state === 'on') || (lastMotion && (Date.now() - new Date(lastMotion).getTime()) < 300000);
+                    return (ding && ding.state === 'on') ? '#DC2626' : (active ? 'var(--state-icon-active-color, #C8801F)' : 'var(--primary-text-color)');
+                  ]]]
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+            actions:
+              - justify-self: end
+              - align-self: center
+              - z-index: 10
+              - pointer-events: auto
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/cameras
+      - type: custom:button-card
+        entity: vacuum.qrevo_l_pro
+        triggers_update:
+          - vacuum.qrevo_l_pro
+          - sensor.qrevo_l_pro_battery
+          - binary_sensor.qrevo_l_pro_dock_mop_drying
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: VACUUM
+        custom_fields:
+          ico: |
+            [[[
+              var st = entity.state || 'docked';
+              var isCleaning = ['cleaning','mopping','segment_cleaning','spot_cleaning','zone_cleaning'].includes(st);
+              var isReturning = st === 'returning';
+              var isDrying = states['binary_sensor.qrevo_l_pro_dock_mop_drying']?.state === 'on';
+              var col = isCleaning ? '#10B981' : (isReturning ? '#3B82F6' : (isDrying ? '#D97706' : 'var(--secondary-text-color, #78716C)'));
+              return `
+                <style>
+                  @keyframes vacRoam { 0%, 100% { transform: translateX(-2.2px) rotate(-4deg); } 50% { transform: translateX(2.2px) rotate(4deg); } }
+                  @keyframes vacDock { 0%, 100% { transform: translateX(2px); opacity: 0.7; } 50% { transform: translateX(-2px); opacity: 1; } }
+                  @keyframes vacSteam { 0%, 100% { opacity: 0.25; transform: translateY(1px); } 50% { opacity: 0.95; transform: translateY(-2px); } }
+                  .vac-roam { transform-origin: 12px 13px; animation: vacRoam 1.6s ease-in-out infinite; }
+                  .vac-dock { animation: vacDock 1.2s ease-in-out infinite; }
+                  .vac-steam { animation: vacSteam 1.8s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .vac-roam, .vac-dock, .vac-steam { animation: none; } }
+                </style>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="display:block;overflow:visible;">
+                  ${isDrying ? `<path class="vac-steam" d="M8.5 4.5 C8.5 3, 9.5 2.5, 9.5 1.5 M12 4 C12 2.5, 13 2, 13 1 M15.5 4.5 C15.5 3, 16.5 2.5, 16.5 1.5" stroke="#D97706" stroke-width="1.4" stroke-linecap="round"/>` : ''}
+                  <g class="${isCleaning ? 'vac-roam' : (isReturning ? 'vac-dock' : '')}">
+                    <circle cx="12" cy="13" r="8.5" fill="${(isCleaning || isReturning || isDrying) ? col : 'none'}" fill-opacity="${(isCleaning || isReturning || isDrying) ? '0.14' : '0'}" stroke="${col}" stroke-width="1.9"/>
+                    <circle cx="12" cy="11.5" r="2.6" stroke="${col}" stroke-width="1.6"/>
+                    <circle cx="12" cy="11.5" r="0.9" fill="${col}"/>
+                    <path d="M7.5 17.2 Q12 19.2 16.5 17.2" stroke="${col}" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+                  </g>
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var s = entity.state;
+              if (!s || ['unknown','unavailable'].includes(s)) return '--';
+              return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ');
+            ]]]
+          secondary: |
+            [[[
+              var b = states['sensor.qrevo_l_pro_battery'];
+              return (b && !['unknown','unavailable'].includes(b.state)) ? (b.state + '% battery') : '';
+            ]]]
+          actions: |
+            [[[
+              if (typeof window !== 'undefined') {
+                if (hass) window.hass = hass;
+                if (!window._qrevoAction) {
+                  window._qrevoAction = function(e, actionType, targetEntity) {
+                    if (e) {
+                      if (e.stopPropagation) e.stopPropagation();
+                      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                      if (e.preventDefault) e.preventDefault();
+                    }
+                    var ha = document.querySelector('home-assistant');
+                    var h = window.hass || (ha && ha.hass);
+                    if (!h) return;
+                    if (actionType === 'start') {
+                      h.callService('vacuum', 'start', { entity_id: 'vacuum.qrevo_l_pro' });
+                    } else if (actionType === 'pause') {
+                      h.callService('vacuum', 'pause', { entity_id: 'vacuum.qrevo_l_pro' });
+                    } else if (actionType === 'dock') {
+                      h.callService('vacuum', 'return_to_base', { entity_id: 'vacuum.qrevo_l_pro' });
+                    } else if (actionType === 'button') {
+                      h.callService('button', 'press', { entity_id: targetEntity });
+                    }
+                  };
+                }
+              }
+
+              const state = entity.state || 'docked';
+              const isCleaning = ['cleaning', 'mopping', 'segment_cleaning', 'spot_cleaning', 'zone_cleaning'].includes(state);
+              const isPaused = state === 'paused';
+              const isReturning = state === 'returning';
+
+              const btnBase = "display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 8px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:11px;font-weight:600;white-space:nowrap;box-sizing:border-box;cursor:pointer;user-select:none;transition:transform 0.1s ease,opacity 0.1s ease;-webkit-tap-highlight-color:transparent;";
+              const stopEvt = 'onpointerdown="event.stopPropagation();" onpointerup="event.stopPropagation();" ontouchstart="event.stopPropagation();" ontouchend="event.stopPropagation();" onmousedown="event.stopPropagation();" onmouseup="event.stopPropagation();"';
+
+              if (isCleaning) {
+                const activeBtn = "display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;cursor:pointer;user-select:none;transition:all 0.15s ease;-webkit-tap-highlight-color:transparent;";
+                return `
+                  <div style="display:flex;align-items:center;gap:6px;" ${stopEvt} onclick="event.stopPropagation();">
+                    <div style="${activeBtn}background:var(--nl-danger-bg, #FEE2E2);color:#DC2626;border:1px solid rgba(220,38,38,0.25);"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'pause');">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="margin-right:4px;"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+                      Pause
+                    </div>
+                    <div style="${activeBtn}background:rgba(0,0,0,0.06);color:#475569;border:1px solid rgba(0,0,0,0.12);"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'dock');">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                      Dock
+                    </div>
+                  </div>
+                `;
+              } else if (isPaused) {
+                const activeBtn = "display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;cursor:pointer;user-select:none;transition:all 0.15s ease;-webkit-tap-highlight-color:transparent;";
+                return `
+                  <div style="display:flex;align-items:center;gap:6px;" ${stopEvt} onclick="event.stopPropagation();">
+                    <div style="${activeBtn}background:#10B981;color:#FFFFFF;border:1px solid #10B981;font-weight:700;"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'start');">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="margin-right:4px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                      Resume
+                    </div>
+                    <div style="${activeBtn}background:rgba(0,0,0,0.06);color:#475569;border:1px solid rgba(0,0,0,0.12);"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'dock');">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                      Dock
+                    </div>
+                  </div>
+                `;
+              } else if (isReturning) {
+                return `
+                  <div style="display:flex;align-items:center;gap:6px;" ${stopEvt}>
+                    <div style="${btnBase}background:rgba(0,0,0,0.06);color:#64748B;border:1px solid rgba(0,0,0,0.12);pointer-events:none;">
+                      Docking...
+                    </div>
+                  </div>
+                `;
+              }
+
+              const pillStyle = "background:rgba(0,0,0,0.04);color:var(--primary-text-color);border:1px solid rgba(0,0,0,0.09);";
+              const allStyle = "background:rgba(16,185,129,0.12);color:#059669;border:1px solid rgba(16,185,129,0.28);font-weight:700;";
+              const deepStyle = "background:rgba(217,119,6,0.1);color:#D97706;border:1px solid rgba(217,119,6,0.25);font-weight:700;";
+
+              return `
+                <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;" ${stopEvt} onclick="event.stopPropagation();">
+                  <div style="display:flex;align-items:center;gap:4px;" ${stopEvt}>
+                    <div style="${btnBase}${allStyle}"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'start');">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="margin-right:3px;"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                      All
+                    </div>
+                    <div style="${btnBase}${pillStyle}"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'button', 'button.living_room_qrevo_l_pro_kitchen_and_living');">
+                      Kitchen
+                    </div>
+                    <div style="${btnBase}${pillStyle}"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'button', 'button.living_room_qrevo_l_pro_guest_bedroom');">
+                      Guest Bed
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:4px;" ${stopEvt}>
+                    <div style="${btnBase}${pillStyle}"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'button', 'button.living_room_qrevo_l_pro_full_downstairs');">
+                      Downstairs
+                    </div>
+                    <div style="${btnBase}${deepStyle}"
+                         ${stopEvt}
+                         onclick="window._qrevoAction(event, 'button', 'button.living_room_qrevo_l_pro_deep');">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px;"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+                      Deep
+                    </div>
+                  </div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 12px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l actions" "ico value actions" "ico secondary actions"'
+            - grid-template-columns: 28px min-content 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 8px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 10px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 18px
+              - font-weight: 700
+              - line-height: 1.1
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[
+                    var active = ['cleaning','returning','mopping','segment_cleaning','spot_cleaning','zone_cleaning'];
+                    return active.includes(entity.state) ? '#10B981' : 'var(--primary-text-color)';
+                  ]]]
+            secondary:
+              - font-size: 11px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+            actions:
+              - justify-self: end
+              - align-self: center
+              - z-index: 10
+              - pointer-events: auto
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/vacuum
+      - type: custom:button-card
+        entity: sensor.nl_home_load_power
+        triggers_update:
+          - sensor.nl_home_load_power
+          - sensor.nl_grid_import_power
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: HOUSE LOAD
+        custom_fields:
+          ico: |
+            [[[
+              var p = parseFloat(entity.state);
+              if (isNaN(p)) p = 0;
+              var isHeavy = p >= 5.0;
+              var isMed = p >= 2.5 && p < 5.0;
+              var col = isHeavy ? '#EF4444' : (isMed ? '#D97706' : 'var(--primary-color, #0284C7)');
+              return `
+                <style>
+                  @keyframes ldPulse { 0%, 100% { transform: scale(1); opacity: 0.72; } 50% { transform: scale(1.12); opacity: 1; } }
+                  .ld-bolt { transform-origin: 12px 14px; animation: ldPulse ${isHeavy ? '0.95s' : '1.9s'} ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .ld-bolt { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;">
+                  <path d="M3 10.5 L12 3.5 L21 10.5" stroke="${col}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M5.5 9.5 V19.5 C5.5 20.1 6 20.5 6.5 20.5 H17.5 C18 20.5 18.5 20.1 18.5 19.5 V9.5" fill="${col}" fill-opacity="${(isHeavy || isMed) ? '0.14' : '0.07'}" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+                  <path class="${(isHeavy || isMed) ? 'ld-bolt' : ''}" d="M12.8 9.2 L9.6 14.2 H12.2 L11.2 18.4 L14.6 13.2 H12 L12.8 9.2 Z" fill="${col}"/>
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var p = parseFloat(entity.state);
+              if (isNaN(p) || p <= 0) return '0.0 kW';
+              return p.toFixed(1) + ' kW';
+            ]]]
+          secondary: |
+            [[[
+              var imp = states['sensor.nl_grid_import_power'];
+              var impVal = (imp && !['unknown','unavailable'].includes(imp.state)) ? parseFloat(imp.state) : 0;
+              if (impVal < 0.05) return '100% Self-Powered (0W Grid)';
+              return 'Importing ' + impVal.toFixed(1) + ' kW';
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l" "ico value" "ico secondary"'
+            - grid-template-columns: 34px 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[
+                    var p = parseFloat(entity.state) || 0;
+                    return p >= 5.0 ? '#EF4444' : 'var(--primary-text-color)';
+                  ]]]
+            secondary:
+              - font-size: 12px
+              - color: |
+                  [[[
+                    var imp = states['sensor.nl_grid_import_power'];
+                    var impVal = (imp && !['unknown','unavailable'].includes(imp.state)) ? parseFloat(imp.state) : 0;
+                    return impVal < 0.05 ? '#10B981' : 'var(--secondary-text-color)';
+                  ]]]
+              - justify-self: start
+              - align-self: start
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/solar
+      - type: custom:button-card
+        entity: sensor.nl_solar_power
+        triggers_update:
+          - sensor.nl_solar_power
+          - sensor.nl_grid_export_power
+          - sun.sun
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: SOLAR
+        custom_fields:
+          ico: |
+            [[[
+              var p = parseFloat(entity.state);
+              if (isNaN(p)) p = 0;
+              var active = p > 0.05;
+              var dur = p >= 5 ? '5s' : (p >= 2 ? '8s' : '13s');
+              var col = active ? '#F59E0B' : 'var(--secondary-text-color, #78716C)';
+              return `
+                <style>
+                  @keyframes solSpin { to { transform: rotate(360deg); } }
+                  @keyframes solCore { 0%, 100% { transform: scale(1); opacity: 0.88; } 50% { transform: scale(1.09); opacity: 1; } }
+                  .sol-rays { transform-origin: 12px 12px; animation: solSpin ${dur} linear infinite; }
+                  .sol-core { transform-origin: 12px 12px; animation: solCore 2.6s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .sol-rays, .sol-core { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;">
+                  <g class="${active ? 'sol-rays' : ''}" stroke="${col}" stroke-width="1.9" stroke-linecap="round" opacity="${active ? '1' : '0.5'}">
+                    <line x1="12" y1="2.2" x2="12" y2="4.6"/>
+                    <line x1="12" y1="19.4" x2="12" y2="21.8"/>
+                    <line x1="2.2" y1="12" x2="4.6" y2="12"/>
+                    <line x1="19.4" y1="12" x2="21.8" y2="12"/>
+                    <line x1="5.1" y1="5.1" x2="6.8" y2="6.8"/>
+                    <line x1="17.2" y1="17.2" x2="18.9" y2="18.9"/>
+                    <line x1="18.9" y1="5.1" x2="17.2" y2="6.8"/>
+                    <line x1="6.8" y1="17.2" x2="5.1" y2="18.9"/>
+                  </g>
+                  <circle class="${active ? 'sol-core' : ''}" cx="12" cy="12" r="4.6" fill="${active ? '#F59E0B' : 'none'}" stroke="${col}" stroke-width="1.9"/>
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var p = parseFloat(entity.state);
+              if (isNaN(p) || p <= 0.02) return '0.0 kW';
+              return p.toFixed(1) + ' kW';
+            ]]]
+          secondary: |
+            [[[
+              var p = parseFloat(entity.state);
+              var exp = states['sensor.nl_grid_export_power'];
+              var expVal = (exp && !['unknown','unavailable'].includes(exp.state)) ? parseFloat(exp.state) : 0;
+              if (p > 0.05 && expVal > 0.05) {
+                return 'Exporting ' + expVal.toFixed(1) + ' kW';
+              } else if (p > 0.05) {
+                return 'Covering home loads';
+              }
+              var sunUp = states['sun.sun']?.state === 'above_horizon';
+              return sunUp ? 'Standby · Low light' : 'Night mode · Standby';
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l" "ico value" "ico secondary"'
+            - grid-template-columns: 34px 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[
+                    var p = parseFloat(entity.state);
+                    return (p > 0.05) ? '#F59E0B' : 'var(--primary-text-color)';
+                  ]]]
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/solar
+      - type: custom:button-card
+        entity: sensor.nl_battery_soc
+        triggers_update:
+          - sensor.nl_battery_soc
+          - sensor.nl_battery_charge_power
+          - sensor.nl_battery_discharge_power
+          - select.inverter_work_mode
+          - binary_sensor.inverter_scheduler_enabled
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: HOME BATTERY
+        custom_fields:
+          ico: |
+            [[[
+              var soc = Math.max(0, Math.min(100, parseFloat(entity.state) || 0));
+              var chg = parseFloat(states['sensor.nl_battery_charge_power']?.state) || 0;
+              var dis = parseFloat(states['sensor.nl_battery_discharge_power']?.state) || 0;
+              var wmode = states['select.inverter_work_mode']?.state || 'SelfUse';
+              var schedOn = states['binary_sensor.inverter_scheduler_enabled']?.state === 'on';
+              var isChg = chg > 0.05;
+              var isDis = dis > 0.05;
+              var isBackup = wmode === 'Backup';
+              var col = schedOn ? '#4F46E5' : (isBackup ? '#D97706' : (soc < 20 && !isChg ? '#EF4444' : (isChg ? '#10B981' : (isDis ? '#2563EB' : 'var(--secondary-text-color, #78716C)'))));
+              var fillH = Math.max(2, Math.round((soc / 100) * 14));
+              var fillY = 20 - fillH;
+              return `
+                <style>
+                  @keyframes hbChg { 0%, 100% { opacity: 0.55; transform: translateY(1px); } 50% { opacity: 1; transform: translateY(-1px); } }
+                  @keyframes hbDis { 0%, 100% { opacity: 0.95; transform: translateY(-0.8px); } 50% { opacity: 0.5; transform: translateY(1.2px); } }
+                  @keyframes hbShield { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+                  .hb-chg { animation: hbChg 1.4s ease-in-out infinite; }
+                  .hb-dis { animation: hbDis 1.8s ease-in-out infinite; }
+                  .hb-bkp { animation: hbShield 2.2s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .hb-chg, .hb-dis, .hb-bkp { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;">
+                  <rect x="9" y="2" width="6" height="2.2" rx="1" fill="${col}"/>
+                  <rect x="5.5" y="4.2" width="13" height="17.8" rx="3" fill="${col}" fill-opacity="0.1" stroke="${col}" stroke-width="1.8" class="${isBackup ? 'hb-bkp' : ''}"/>
+                  <rect x="7.8" y="${fillY}" width="8.4" height="${fillH}" rx="1.4" fill="${col}" opacity="0.82" class="${isChg ? 'hb-chg' : (isDis ? 'hb-dis' : '')}"/>
+                  ${isChg ? `<path class="hb-chg" d="M12.6 8.5 L9.8 13.5 H12 L11.3 17.5 L14.3 12.4 H12.1 Z" fill="#FFFFFF"/>` : ''}
+                  ${isDis ? `<path class="hb-dis" d="M12 9.5 V15.5 M9.8 13.5 L12 15.8 L14.2 13.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var soc = parseFloat(entity.state);
+              if (isNaN(soc)) return '--%';
+              return Math.round(soc) + '%';
+            ]]]
+          secondary: |
+            [[[
+              var chg = states['sensor.nl_battery_charge_power'];
+              var chgVal = (chg && !['unknown','unavailable'].includes(chg.state)) ? parseFloat(chg.state) : 0;
+              var dis = states['sensor.nl_battery_discharge_power'];
+              var disVal = (dis && !['unknown','unavailable'].includes(dis.state)) ? parseFloat(dis.state) : 0;
+              if (chgVal > 0.05) return 'Charging · +' + chgVal.toFixed(1) + ' kW';
+              if (disVal > 0.05) return 'Discharging · -' + disVal.toFixed(1) + ' kW';
+              return 'Idle · 28 kWh reserve';
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l" "ico value" "ico secondary"'
+            - grid-template-columns: 34px 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[
+                    var chg = states['sensor.nl_battery_charge_power'];
+                    var chgVal = (chg && !['unknown','unavailable'].includes(chg.state)) ? parseFloat(chg.state) : 0;
+                    if (chgVal > 0.05) return '#10B981';
+                    var wmode = states['select.inverter_work_mode']?.state;
+                    if (wmode === 'Backup') return '#D97706';
+                    var soc = parseFloat(entity.state);
+                    if (soc < 20) return '#EF4444';
+                    return 'var(--primary-text-color)';
+                  ]]]
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/battery
+      - type: custom:button-card
+        entity: sensor.my_ev_battery_level
+        triggers_update:
+          - sensor.my_ev_battery_level
+          - sensor.my_ev_battery_last_known
+          - sensor.my_ev_battery_range
+          - sensor.my_ev_range_last_known
+          - switch.my_ev_charge
+          - climate.my_ev_climate
+          - input_boolean.tesla_night_charge_super_off_peak
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: MY EV
+        custom_fields:
+          ico: |
+            [[[
+              var isChg = states['switch.my_ev_charge']?.state === 'on';
+              var isCl = states['climate.my_ev_climate'] && !['off','unavailable','unknown'].includes(states['climate.my_ev_climate'].state);
+              var col = isChg ? '#10B981' : (isCl ? '#0284C7' : 'var(--secondary-text-color, #78716C)');
+              return `
+                <style>
+                  @keyframes evBolt { 0%, 100% { transform: scale(0.92); opacity: 0.65; } 50% { transform: scale(1.16); opacity: 1; } }
+                  @keyframes evWave { 0%, 100% { transform: translateY(1px); opacity: 0.3; } 50% { transform: translateY(-2px); opacity: 1; } }
+                  .ev-bolt { transform-origin: 18px 6px; animation: evBolt 1.2s ease-in-out infinite; }
+                  .ev-air { animation: evWave 1.6s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .ev-bolt, .ev-air { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;overflow:visible;">
+                  ${isCl ? `<path class="ev-air" d="M8 5.2 C8.5 3.8, 9.5 3.8, 10 5.2 M12.5 5.2 C13 3.8, 14 3.8, 14.5 5.2" stroke="#0284C7" stroke-width="1.5" stroke-linecap="round"/>` : ''}
+                  ${isChg ? `<path class="ev-bolt" d="M18.6 1.5 L15.8 6 H18 L17.3 9.8 L20.4 5.2 H18.2 Z" fill="#10B981"/>` : ''}
+                  <path d="M3.5 14.2 L5.4 9.5 C5.9 8.4 6.9 7.8 8.1 7.8 H15.9 C17.1 7.8 18.1 8.4 18.6 9.5 L20.5 14.2 V17.5 C20.5 18.1 20 18.5 19.4 18.5 H18.2 C17.6 18.5 17.2 18 17.2 17.4 V16.8 H6.8 V17.4 C6.8 18 6.4 18.5 5.8 18.5 H4.6 C4 18.5 3.5 18.1 3.5 17.5 Z" fill="${(isChg || isCl) ? col : 'none'}" fill-opacity="${(isChg || isCl) ? '0.14' : '0'}" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+                  <circle cx="7.2" cy="13.8" r="1.2" fill="${col}"/>
+                  <circle cx="16.8" cy="13.8" r="1.2" fill="${col}"/>
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var b = entity.state;
+              if (!['unknown','unavailable'].includes(b)) return b + '%';
+              var lk = states['sensor.my_ev_battery_last_known'];
+              if (lk && !['unknown','unavailable'].includes(lk.state)) {
+                var rk = states['sensor.my_ev_range_last_known'];
+                var rangeStr = (rk && !['unknown','unavailable'].includes(rk.state)) ? (' · ' + Math.round(rk.state) + ' km') : '';
+                return lk.state + '%' + rangeStr;
+              }
+              return 'Asleep';
+            ]]]
+          secondary: |
+            [[[
+              var b = entity.state;
+              if (!['unknown','unavailable'].includes(b)) {
+                var r = states['sensor.my_ev_battery_range'];
+                return r ? (Math.round(r.state) + ' km range') : '';
+              }
+              var lk = states['sensor.my_ev_battery_last_known'];
+              if (lk && !['unknown','unavailable'].includes(lk.state)) {
+                var seen = lk.attributes.last_seen;
+                if (!seen) return 'Last known';
+                var diffMs = Date.now() - new Date(seen).getTime();
+                var mins = diffMs / 60000;
+                var hours = mins / 60;
+                if (hours < 1) return Math.max(1, Math.round(mins)) + 'm ago';
+                if (hours < 24) return Math.round(hours) + 'h ago';
+                return Math.round(hours / 24) + 'd ago';
+              }
+              return '';
+            ]]]
+          actions: |
+            [[[
+              if (typeof window !== 'undefined' && hass) window.hass = hass;
+              const cl = states['climate.my_ev_climate'];
+              const isClOn = cl && cl.state !== 'off';
+              const nc = states['input_boolean.tesla_night_charge_super_off_peak'];
+              const isNcOn = nc && nc.state === 'on';
+              const charge = states['switch.my_ev_charge'];
+              const isCharging = charge && charge.state === 'on';
+
+              const btnBase = "display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;cursor:pointer;user-select:none;transition:all 0.15s ease;-webkit-tap-highlight-color:transparent;";
+
+              const clStyle = isClOn
+                ? `${btnBase}background:#0284C7;color:#FFFFFF;border:1px solid #0284C7;box-shadow:0 2px 6px rgba(2,132,199,0.35);font-weight:700;`
+                : `${btnBase}background:rgba(2,132,199,0.08);color:#0284C7;border:1px solid rgba(2,132,199,0.22);`;
+
+              const ncStyle = isNcOn
+                ? `${btnBase}background:#C8801F;color:#FFFFFF;border:1px solid #C8801F;box-shadow:0 2px 6px rgba(200,128,31,0.35);font-weight:700;`
+                : `${btnBase}background:rgba(200,128,31,0.08);color:#C8801F;border:1px solid rgba(200,128,31,0.22);`;
+
+              const ncLabel = (isNcOn && isCharging) ? '8¢ Charging' : (isNcOn ? '8¢ Armed' : '8¢ Night');
+
+              return `
+                <div style="display:flex;align-items:center;gap:6px;" onclick="event.stopPropagation();">
+                  <div style="${ncStyle}"
+                       onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('input_boolean', 'toggle', {entity_id: 'input_boolean.tesla_night_charge_super_off_peak'});">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    ${ncLabel}
+                  </div>
+                  <div style="${clStyle}"
+                       onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('climate', '${isClOn ? 'turn_off' : 'turn_on'}', {entity_id: 'climate.my_ev_climate'});">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="M2 12h20M12 2v20m7-15-14 10m14 0L5 7"/></svg>
+                    ${isClOn ? 'Preconditioning' : 'Climate'}
+                  </div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l actions" "ico value actions" "ico secondary actions"'
+            - grid-template-columns: 34px auto 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[
+                    var b = entity.state;
+                    if (['unknown','unavailable'].includes(b)) return 'var(--secondary-text-color)';
+                    var charge = states['switch.my_ev_charge'];
+                    return (charge && charge.state === 'on') ? '#10B981' : 'var(--primary-text-color)';
+                  ]]]
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+            actions:
+              - justify-self: end
+              - align-self: center
+              - z-index: 10
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/car
+      - type: custom:button-card
+        entity: cover.garage_door
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: GARAGE DOOR
+        custom_fields:
+          ico: |
+            [[[
+              var s = entity.state;
+              var isOpen = s === 'open';
+              var isMoving = s === 'opening' || s === 'closing';
+              var col = isOpen ? '#D97706' : (isMoving ? '#EA580C' : '#10B981');
+              return `
+                <style>
+                  @keyframes garSlide { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+                  @keyframes garAlert { 0%, 100% { opacity: 0.45; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.12); } }
+                  .gar-move { animation: garSlide 1.1s ease-in-out infinite; }
+                  .gar-open { transform-origin: 12px 15px; animation: garAlert 1.8s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .gar-move, .gar-open { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;">
+                  <path d="M3 10 L12 3.5 L21 10 V20 H18 V11.5 H6 V20 H3 Z" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" fill="${col}" fill-opacity="${isOpen || isMoving ? '0.14' : '0.07'}"/>
+                  ${isOpen
+                    ? `<rect class="gar-open" x="8.2" y="13.5" width="7.6" height="4.5" rx="1.2" fill="${col}" opacity="0.85"/>`
+                    : `<g class="${isMoving ? 'gar-move' : ''}" stroke="${col}" stroke-width="1.7" stroke-linecap="round">
+                         <line x1="8" y1="14" x2="16" y2="14"/>
+                         <line x1="8" y1="17" x2="16" y2="17"/>
+                         <line x1="8" y1="20" x2="16" y2="20"/>
+                       </g>`
+                  }
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var s = entity.state;
+              if (s === 'open') return 'Open';
+              if (s === 'closed') return 'Closed';
+              if (s === 'opening') return 'Opening...';
+              if (s === 'closing') return 'Closing...';
+              return 'Closed';
+            ]]]
+          actions: |
+            [[[
+              const s = entity.state;
+              const btnBase = "display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;font-weight:600;cursor:pointer;user-select:none;transition:all 0.15s ease;-webkit-tap-highlight-color:transparent;";
+
+              if (s === 'open') {
+                return `
+                  <div style="display:flex;align-items:center;gap:8px;" onclick="event.stopPropagation();">
+                    <div style="${btnBase}background:var(--nl-danger-bg, #FEE2E2);color:#DC2626;border:1px solid rgba(220,38,38,0.25);"
+                         onclick="event.stopPropagation(); if(confirm('Close the Garage Door now?')) { (window.hass || document.querySelector('home-assistant').hass).callService('cover', 'close_cover', {entity_id: 'cover.garage_door'}); }">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                      Close
+                    </div>
+                  </div>
+                `;
+              } else if (['opening', 'closing'].includes(s)) {
+                return `
+                  <div style="display:flex;align-items:center;gap:8px;" onclick="event.stopPropagation();">
+                    <div style="${btnBase}background:rgba(234,88,12,0.1);color:#EA580C;border:1px solid rgba(234,88,12,0.25);pointer-events:none;">
+                      ${s === 'opening' ? 'Opening...' : 'Closing...'}
+                    </div>
+                  </div>
+                `;
+              }
+
+              return `
+                <div style="display:flex;align-items:center;gap:8px;" onclick="event.stopPropagation();">
+                  <div style="${btnBase}background:rgba(0,0,0,0.05);color:var(--primary-text-color);border:1px solid rgba(0,0,0,0.1);"
+                       onclick="event.stopPropagation(); if(confirm('Open the Garage Door now?')) { (window.hass || document.querySelector('home-assistant').hass).callService('cover', 'open_cover', {entity_id: 'cover.garage_door'}); }">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:5px;"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                    Open
+                  </div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l actions" "ico value actions" "ico secondary actions"'
+            - grid-template-columns: 34px auto 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: |
+                  [[[
+                    var s = entity.state;
+                    return s === 'open' ? '#D97706' : (s === 'closed' ? 'var(--primary-color, #10B981)' : 'var(--primary-text-color)');
+                  ]]]
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+            actions:
+              - justify-self: end
+              - align-self: center
+        tap_action:
+          action: call-service
+          service: cover.toggle
+          target:
+            entity_id: cover.garage_door
+          confirmation:
+            text: "Start opening or closing the Garage Door?"
+      - type: custom:button-card
+        entity: media_player.living_room_android_tv
+        show_name: false
+        show_state: false
+        show_icon: false
+        show_label: true
+        label: "PHOTO FRAME"
+        custom_fields:
+          ico: |
+            [[[
+              var s = entity?.state;
+              var active = (s === 'playing' || s === 'idle' || s === 'on');
+              var isBrief = (entity?.attributes?.app_id || '').toLowerCase().includes('gallery');
+              var col = active ? (isBrief ? '#D97706' : '#10B981') : 'var(--secondary-text-color, #78716C)';
+              return `
+                <style>
+                  @keyframes pfBreathe { 0%, 100% { transform: scale(1); opacity: 0.78; } 50% { transform: scale(1.08); opacity: 1; } }
+                  .pf-sun { transform-origin: 8.5px 9px; animation: pfBreathe 4.5s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .pf-sun { animation: none; } }
+                </style>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="display:block;">
+                  <rect x="3" y="4.5" width="18" height="15" rx="2.5" fill="${active ? col : 'none'}" fill-opacity="${active ? '0.12' : '0'}" stroke="${col}" stroke-width="1.8"/>
+                  <circle class="${active ? 'pf-sun' : ''}" cx="8.5" cy="9.2" r="1.7" fill="${col}"/>
+                  <path d="M4.5 17.5 L9.5 12.8 L13 15.8 L16 13.2 L19.5 17.5" stroke="${col}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              `;
+            ]]]
+          value: |
+            [[[
+              var app = (entity?.attributes?.app_id || '').toLowerCase();
+              if (app.includes('gallery')) return 'Briefing';
+              return 'Photos';
+            ]]]
+          secondary: |
+            [[[
+              var app = (entity?.attributes?.app_id || '').toLowerCase();
+              if (app.includes('gallery')) return 'Morning Briefing Active';
+              return 'Slideshow Active';
+            ]]]
+          actions: |
+            [[[
+              if (typeof window !== 'undefined' && hass) window.hass = hass;
+              const app = (entity?.attributes?.app_id || '').toLowerCase();
+              const isBriefing = app.includes('gallery');
+              const isPhotos = !isBriefing;
+
+              const btnBase = "display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:9999px;font-family:'Figtree',sans-serif;font-size:12px;cursor:pointer;user-select:none;transition:transform 0.12s ease, background 0.15s ease;-webkit-tap-highlight-color:transparent;";
+              const stopEvt = 'onpointerdown="event.stopPropagation();" onpointerup="event.stopPropagation();" ontouchstart="event.stopPropagation();" ontouchend="event.stopPropagation();" onmousedown="event.stopPropagation();" onmouseup="event.stopPropagation();"';
+
+              const photosStyle = isPhotos
+                ? `${btnBase}background:var(--primary-color, #10B981);color:#FFFFFF;border:1px solid var(--primary-color, #10B981);box-shadow:0 2px 6px rgba(16,185,129,0.35);font-weight:700;`
+                : `${btnBase}background:rgba(127,127,127,0.08);color:var(--secondary-text-color);border:1px solid rgba(127,127,127,0.18);font-weight:600;`;
+
+              const briefingStyle = isBriefing
+                ? `${btnBase}background:var(--primary-color, #10B981);color:#FFFFFF;border:1px solid var(--primary-color, #10B981);box-shadow:0 2px 6px rgba(16,185,129,0.35);font-weight:700;`
+                : `${btnBase}background:rgba(127,127,127,0.08);color:var(--secondary-text-color);border:1px solid rgba(127,127,127,0.18);font-weight:600;`;
+
+              return `
+                <div style="display:flex;align-items:center;gap:6px;" ${stopEvt} onclick="event.stopPropagation();">
+                  <div style="${photosStyle}"
+                       ${stopEvt}
+                       onclick="event.stopPropagation(); const h = (window.hass || document.querySelector('home-assistant').hass); if (h) h.callService('script', 'photo_frame_resume_photos', {});">
+                    Photos
+                  </div>
+                  <div style="${briefingStyle}"
+                       ${stopEvt}
+                       onclick="event.stopPropagation(); const h = (window.hass || document.querySelector('home-assistant').hass); if (h) h.callService('script', 'photo_frame_show_briefing', {});">
+                    Briefing
+                  </div>
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+          grid:
+            - grid-template-areas: '"ico l actions" "ico value actions" "ico secondary actions"'
+            - grid-template-columns: 34px auto 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 600
+            - color: "var(--secondary-text-color)"
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            ico:
+              - justify-self: start
+              - align-self: center
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: "var(--primary-text-color)"
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+            actions:
+              - justify-self: end
+              - align-self: center
+              - z-index: 10
+              - pointer-events: auto
+        tap_action:
+          action: navigate
+          navigation_path: /tablet-panel/media
+      - type: custom:button-card
+        entity: sensor.bin_collection_next
+        show_name: false
+        show_state: false
+        show_icon: true
+        show_label: true
+        label: |
+          [[[
+            var isNight = entity?.attributes?.is_bin_night === true;
+            var days = entity?.attributes?.days_until;
+            if (isNight) return 'PUT BINS OUT TONIGHT';
+            if (days === 0) return 'BIN COLLECTION TODAY';
+            return 'BIN NIGHT';
+          ]]]
+        icon: mdi:trash-can-outline
+        custom_fields:
+          value: |
+            [[[
+              var isNight = entity?.attributes?.is_bin_night === true;
+              var days = entity?.attributes?.days_until;
+              if (isNight) return 'Tonight';
+              if (days === 0) return 'Today';
+              return entity?.attributes?.next_date_label || 'Thu';
+            ]]]
+          secondary: |
+            [[[
+              var yellow = entity?.attributes?.yellow === true;
+              var days = entity?.attributes?.days_until;
+              var binsTxt = yellow ? 'Red · Green · Yellow' : 'Red · Green';
+              if (days === 0) return binsTxt + ' · Out now';
+              if (days === 1) return binsTxt + ' · Thu AM';
+              return binsTxt + (days ? (' · in ' + days + 'd') : '');
+            ]]]
+          actions: |
+            [[[
+              var yellow = entity?.attributes?.yellow === true;
+              var isBinActive = entity?.attributes?.is_bin_night === true || entity?.attributes?.days_until === 0;
+              function wheelieBin(lidColor, lidDark, name, delay) {
+                return `
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+                    <svg width="28" height="36" viewBox="0 0 32 42" class="${isBinActive ? 'bin-nudge' : ''}" style="display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.18));${isBinActive ? ('animation-delay:' + delay + ';') : ''}">
+                      <path d="M 3 10 L 6 10 L 6 13" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+                      <g class="${isBinActive ? 'bin-lid' : ''}" style="${isBinActive ? ('animation-delay:' + delay + ';') : ''}">
+                        <path d="M 5 10 C 6 6.5, 11 5.5, 17 5.5 L 26 5.5 C 28 5.5, 29 7, 29 10 Z" fill="${lidColor}"/>
+                        <rect x="4.5" y="9.5" width="25" height="3" rx="1.5" fill="${lidColor}" stroke="${lidDark}" stroke-width="0.6"/>
+                      </g>
+                      <path d="M 6.5 13 L 27.5 13 L 25.2 35 C 25 36.6, 23.8 37.5, 22.2 37.5 L 11.8 37.5 C 10.2 37.5, 9 36.6, 8.8 35 Z" fill="#334155"/>
+                      <rect x="11.5" y="15.5" width="11" height="2.4" rx="1.2" fill="${lidColor}" opacity="0.95"/>
+                      <line x1="13" y1="20" x2="13.6" y2="33.5" stroke="#475569" stroke-width="1.3" stroke-linecap="round"/>
+                      <line x1="17" y1="20" x2="17" y2="33.5" stroke="#475569" stroke-width="1.3" stroke-linecap="round"/>
+                      <line x1="21" y1="20" x2="20.4" y2="33.5" stroke="#475569" stroke-width="1.3" stroke-linecap="round"/>
+                      <circle cx="8.5" cy="37" r="3.8" fill="#1E293B" stroke="#94A3B8" stroke-width="1.3"/>
+                      <circle cx="8.5" cy="37" r="1.3" fill="#CBD5E1"/>
+                    </svg>
+                    <span style="font-family:'Figtree',sans-serif;font-size:9.5px;font-weight:800;letter-spacing:0.02em;color:${lidDark};line-height:1;">${name}</span>
+                  </div>
+                `;
+              }
+              return `
+                <style>
+                  @keyframes binRoll {
+                    0%, 72%, 100% { transform: rotate(0deg) translateX(0px); }
+                    78% { transform: rotate(-6deg) translateX(-1.5px); }
+                    85% { transform: rotate(4deg) translateX(1.5px); }
+                    92% { transform: rotate(-2deg) translateX(0px); }
+                  }
+                  @keyframes binLidFlap {
+                    0%, 72%, 100% { transform: rotate(0deg); }
+                    80% { transform: rotate(-16deg); }
+                    88% { transform: rotate(0deg); }
+                  }
+                  .bin-nudge { transform-origin: 8.5px 37px; animation: binRoll 4.2s ease-in-out infinite; }
+                  .bin-lid { transform-origin: 6px 10px; animation: binLidFlap 4.2s ease-in-out infinite; }
+                  @media (prefers-reduced-motion: reduce) { .bin-nudge, .bin-lid { animation: none; } }
+                </style>
+                <div style="display:flex;align-items:center;gap:10px;padding-right:2px;">
+                  ${wheelieBin('#DC2626', '#B91C1C', 'Red', '0s')}
+                  ${wheelieBin('#16A34A', '#15803D', 'Green', '0.25s')}
+                  ${yellow ? wheelieBin('#EAB308', '#CA8A04', 'Yellow', '0.5s') : ''}
+                </div>
+              `;
+            ]]]
+        styles:
+          card:
+            - height: 90px
+            - padding: 10px 14px
+            - box-shadow: none
+            - background: |
+                [[[
+                  var isNight = entity?.attributes?.is_bin_night === true;
+                  var days = entity?.attributes?.days_until;
+                  if (isNight || days === 0) {
+                    return 'linear-gradient(135deg, rgba(217, 119, 6, 0.14) 0%, rgba(0, 0, 0, 0) 65%), var(--ha-card-background, #F2EEE6)';
+                  }
+                  return 'var(--ha-card-background, #F2EEE6)';
+                ]]]
+            - border: |
+                [[[
+                  var isNight = entity?.attributes?.is_bin_night === true;
+                  var days = entity?.attributes?.days_until;
+                  if (isNight || days === 0) return '1px solid rgba(217, 119, 6, 0.44)';
+                  return '1px solid var(--ha-card-border-color)';
+                ]]]
+          grid:
+            - grid-template-areas: '"i l actions" "i value actions" "i secondary actions"'
+            - grid-template-columns: 34px auto 1fr
+            - grid-template-rows: auto 1fr auto
+            - column-gap: 12px
+            - justify-items: start
+            - height: 100%
+          icon:
+            - width: 26px
+            - justify-self: start
+            - align-self: start
+            - color: |
+                [[[
+                  var isNight = entity?.attributes?.is_bin_night === true;
+                  var days = entity?.attributes?.days_until;
+                  return (isNight || days === 0) ? '#D97706' : 'var(--secondary-text-color)';
+                ]]]
+          label:
+            - font-size: 11px
+            - text-transform: uppercase
+            - letter-spacing: 0.06em
+            - font-weight: 700
+            - color: |
+                [[[
+                  var isNight = entity?.attributes?.is_bin_night === true;
+                  var days = entity?.attributes?.days_until;
+                  return (isNight || days === 0) ? '#D97706' : 'var(--secondary-text-color)';
+                ]]]
+            - justify-self: start
+            - align-self: end
+          custom_fields:
+            value:
+              - font-size: 24px
+              - font-weight: 700
+              - justify-self: start
+              - align-self: center
+              - color: "var(--primary-text-color)"
+            secondary:
+              - font-size: 12px
+              - color: "var(--secondary-text-color)"
+              - justify-self: start
+              - align-self: start
+            actions:
+              - justify-self: end
+              - align-self: center
+              - z-index: 10
+        tap_action:
+          action: more-info
+          entity: sensor.bin_collection_next

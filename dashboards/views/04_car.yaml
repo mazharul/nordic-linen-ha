@@ -1,0 +1,531 @@
+title: Car
+path: car
+icon: mdi:car-electric
+panel: true
+cards:
+  - type: vertical-stack
+    card_mod:
+      style: |
+        #root {
+          max-width: 1240px;
+          margin: 0 auto;
+          padding: 10px 16px 24px 16px;
+          gap: 12px;
+        }
+    cards:
+      # ── Row 1: Navigation & Live Vehicle Status Bar ──
+      - type: horizontal-stack
+        card_mod:
+          style: |
+            #root {
+              align-items: stretch !important;
+            }
+            #root > hui-card:nth-of-type(1) > * {
+              flex: 0 0 108px !important;
+            }
+            #root > hui-card:nth-of-type(2) > * {
+              flex: 0 0 108px !important;
+            }
+            #root > hui-card:nth-of-type(3) > * {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+            @media (max-width: 900px) {
+              #root {
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+              }
+              #root > hui-card:nth-of-type(1),
+              #root > hui-card:nth-of-type(2) {
+                flex: 1 1 calc(50% - 6px) !important;
+                min-width: 0 !important;
+              }
+              #root > hui-card:nth-of-type(1) > *,
+              #root > hui-card:nth-of-type(2) > * {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+              }
+              #root > hui-card:nth-of-type(3) {
+                flex: 1 0 100% !important;
+                width: 100% !important;
+              }
+            }
+        cards:
+          - type: custom:button-card
+            name: Home
+            icon: mdi:arrow-left
+            layout: icon_name
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 0px 16px
+                - height: 100%
+                - min-height: 52px
+                - background: var(--ha-card-background, #F2EEE6)
+                - border: 1px solid var(--ha-card-border-color)
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: auto auto
+                - column-gap: 7px
+                - align-items: center
+              icon:
+                - width: 18px
+                - color: var(--primary-text-color)
+              name:
+                - font-weight: 700
+                - font-size: 13px
+                - color: var(--primary-text-color)
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/home
+
+          - type: custom:button-card
+            name: Solar
+            icon: mdi:solar-power-variant
+            layout: icon_name
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 0px 16px
+                - height: 100%
+                - min-height: 52px
+                - background: rgba(217, 119, 6, 0.12)
+                - border: 1px solid rgba(154, 74, 6, 0.24)
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: auto auto
+                - column-gap: 7px
+                - align-items: center
+              icon:
+                - width: 18px
+                - color: '#9A4A06'
+              name:
+                - font-weight: 800
+                - font-size: 13px
+                - color: '#9A4A06'
+            tap_action:
+              action: navigate
+              navigation_path: /tablet-panel/solar
+
+          - type: custom:button-card
+            entity: sensor.my_ev_battery_level
+            triggers_update:
+              - sensor.my_ev_battery_level
+              - switch.my_ev_charge
+              - binary_sensor.my_ev_charge_cable
+              - sensor.my_ev_charger_power
+              - device_tracker.my_ev_location
+              - sensor.tesla_solar_surplus_power
+            show_name: false
+            show_state: false
+            show_icon: false
+            tap_action:
+              action: none
+            styles:
+              card:
+                - border-radius: 20px
+                - padding: 8px 18px
+                - min-height: 52px
+                - background: var(--ha-card-background, #F2EEE6)
+                - border: 1px solid var(--ha-card-border-color)
+                - pointer-events: auto
+              grid:
+                - grid-template-areas: '"bar"'
+                - grid-template-columns: 1fr
+                - grid-template-rows: 1fr
+              custom_fields:
+                bar:
+                  - width: 100%
+                  - pointer-events: auto
+                  - z-index: 10
+            custom_fields:
+              bar: |
+                [[[
+                  if (typeof window !== 'undefined' && hass) window.hass = hass;
+                  const b = states['sensor.my_ev_battery_level'];
+                  const isAwake = b && !['unknown','unavailable'].includes(b.state);
+                  const isCharging = states['switch.my_ev_charge']?.state === 'on' || (parseFloat(states['sensor.my_ev_charger_power']?.state || '0') > 0.1);
+                  const isPlugged = states['binary_sensor.my_ev_charge_cable']?.state === 'on';
+                  const kw = parseFloat(states['sensor.my_ev_charger_power']?.state || '0');
+                  const loc = states['device_tracker.my_ev_location']?.state || 'unknown';
+                  const locText = loc === 'home' ? 'At Home' : (loc === 'not_home' ? 'Away' : (loc !== 'unknown' ? loc : 'Location Unknown'));
+                  const locBg = loc === 'home' ? '#DCE8DC' : 'var(--nl-cream-bg, #F5E6D3)';
+                  const locCol = loc === 'home' ? '#2E5E2A' : '#9A4A06';
+
+                  const stateText = isCharging
+                    ? `Charging · ${kw > 0.1 ? kw.toFixed(1) + ' kW' : 'Active'}`
+                    : (isPlugged ? 'Plugged In' : (isAwake ? 'Awake · Virtual Key' : 'Asleep · Virtual Key'));
+                  const stateDot = isCharging ? '#2E5E2A' : (isPlugged ? '#1D4ED8' : (isAwake ? '#2E5E2A' : '#78716C'));
+
+                  const stopEvt = 'onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"';
+
+                  return `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;flex-wrap:wrap;text-align:left;">
+                      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <span style="font-size:16px;font-weight:900;color:var(--primary-text-color);letter-spacing:-0.01em;">My EV · Model Y</span>
+                        <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--nl-border-subtle, rgba(32, 30, 29, 0.06));font-size:12px;font-weight:700;color:var(--primary-text-color);">
+                          <span style="width:7px;height:7px;border-radius:50%;background:${stateDot};"></span>
+                          ${stateText}
+                        </span>
+                        <span style="padding:4px 10px;border-radius:999px;background:${locBg};color:${locCol};font-size:12px;font-weight:700;">
+                          ${locText}
+                        </span>
+                      </div>
+                      <div role="button" tabindex="0" ${stopEvt}
+                           onclick="event.stopPropagation(); if (confirm('Send lock command via Virtual Key to wake My EV?')) { (window.hass || document.querySelector('home-assistant').hass).callService('lock','lock',{entity_id:'lock.my_ev_lock'}); }"
+                           style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.12);font-size:12px;font-weight:700;color:var(--primary-text-color);cursor:pointer;user-select:none;">
+                        <ha-icon icon="mdi:refresh" style="--mdc-icon-size:15px;color:#1D4ED8;"></ha-icon>
+                        <span>Wake Car</span>
+                      </div>
+                    </div>
+                  `;
+                ]]]
+
+      # ── Row 2: Unified BMW-Style Stealth Grey Model Y Showcase & Interactive Controls ──
+      - type: custom:button-card
+        entity: sensor.my_ev_battery_level
+        triggers_update:
+          - sensor.my_ev_battery_level
+          - sensor.my_ev_battery_last_known
+          - sensor.my_ev_battery_range
+          - sensor.my_ev_range_last_known
+          - number.my_ev_charge_limit
+          - sensor.my_ev_charge_limit_last_known
+          - switch.my_ev_charge
+          - binary_sensor.my_ev_charge_cable
+          - sensor.my_ev_charger_power
+          - sensor.my_ev_charger_current
+          - sensor.my_ev_inside_temperature
+          - sensor.my_ev_inside_temp_last_known
+          - sensor.my_ev_outside_temperature
+          - sensor.my_ev_outside_temp_last_known
+          - sensor.home_outdoor_temperature
+          - lock.my_ev_lock
+          - climate.my_ev_climate
+          - cover.my_ev_charge_port_door
+          - cover.my_ev_froot
+          - cover.my_ev_boot
+          - cover.my_ev_windows
+          - switch.my_ev_sentry_mode
+          - switch.my_ev_defrost
+          - cover.garage_door
+          - device_tracker.my_ev_location
+          - sensor.tesla_solar_surplus_power
+          - sensor.tesla_ideal_charge_amps
+          - input_number.tesla_max_solar_amps
+          - input_boolean.tesla_solar_excess_charging
+          - input_boolean.tesla_night_charge_super_off_peak
+          - sensor.my_ev_charge_energy_added
+          - sensor.my_ev_charge_energy_added_last_known
+        show_name: false
+        show_state: false
+        show_icon: false
+        tap_action:
+          action: none
+        styles:
+          card:
+            - border-radius: 22px
+            - padding: 24px 26px 20px 26px
+            - background: var(--ha-card-background, #F2EEE6)
+            - border: 1px solid var(--ha-card-border-color)
+            - box-shadow: var(--ha-card-box-shadow, 0 2px 10px rgba(28, 25, 23, 0.05))
+            - pointer-events: auto
+          grid:
+            - grid-template-areas: '"showcase"'
+            - grid-template-columns: 1fr
+          custom_fields:
+            showcase:
+              - width: 100%
+              - pointer-events: auto
+              - z-index: 10
+        custom_fields:
+          showcase: |
+            [[[
+              if (typeof window !== 'undefined' && hass) window.hass = hass;
+              const numOr = (eid, fbEid) => {
+                const s = states[eid];
+                if (s && !['unknown','unavailable','none',''].includes(s.state)) return parseFloat(s.state);
+                if (fbEid) {
+                  const f = states[fbEid];
+                  if (f && !['unknown','unavailable','none',''].includes(f.state)) return parseFloat(f.state);
+                }
+                return null;
+              };
+
+              const pct = numOr('sensor.my_ev_battery_level', 'sensor.my_ev_battery_last_known');
+              const pctInt = pct !== null ? Math.round(pct) : 0;
+              const km = numOr('sensor.my_ev_battery_range', 'sensor.my_ev_range_last_known');
+              const limit = numOr('number.my_ev_charge_limit', 'sensor.my_ev_charge_limit_last_known') ?? 100;
+              const inTemp = numOr('sensor.my_ev_inside_temperature', 'sensor.my_ev_inside_temp_last_known');
+              const outTemp = numOr('sensor.my_ev_outside_temperature', 'sensor.home_outdoor_temperature');
+              const chgKw = numOr('sensor.my_ev_charger_power') ?? 0;
+              const chgAmps = numOr('sensor.my_ev_charger_current') ?? 0;
+              const surplus = Math.round(numOr('sensor.tesla_solar_surplus_power') ?? 0);
+              const maxAmps = Math.round(numOr('input_number.tesla_max_solar_amps') ?? 10);
+              const maxW = maxAmps * 230;
+              const energyVal = numOr('sensor.my_ev_charge_energy_added', 'sensor.my_ev_charge_energy_added_last_known') ?? 0;
+              const cost8c = (energyVal * 0.08).toFixed(2);
+
+              const isPlugged = states['binary_sensor.my_ev_charge_cable']?.state === 'on';
+              const isCharging = states['switch.my_ev_charge']?.state === 'on' || chgKw > 0.1;
+              const isUnlocked = states['lock.my_ev_lock']?.state === 'unlocked';
+              const climState = states['climate.my_ev_climate']?.state;
+              const isClimOn = climState && !['off','unknown','unavailable'].includes(climState);
+              const climTarget = states['climate.my_ev_climate']?.attributes?.temperature;
+              const isPortOpen = states['cover.my_ev_charge_port_door']?.state === 'open';
+              const isFrunkOpen = states['cover.my_ev_froot']?.state === 'open';
+              const isBootOpen = states['cover.my_ev_boot']?.state === 'open';
+              const isWinOpen = states['cover.my_ev_windows']?.state === 'open';
+              const isSentryOn = states['switch.my_ev_sentry_mode']?.state === 'on';
+              const isDefrostOn = states['switch.my_ev_defrost']?.state === 'on';
+              const isGarageOpen = states['cover.garage_door']?.state === 'open';
+              const isSolarMode = states['input_boolean.tesla_solar_excess_charging']?.state === 'on';
+              const isNightMode = states['input_boolean.tesla_night_charge_super_off_peak']?.state === 'on';
+
+              const loc = states['device_tracker.my_ev_location']?.state || 'unknown';
+              const locText = loc === 'home' ? 'Home' : (loc === 'not_home' ? 'Away' : (loc !== 'unknown' ? loc : 'Unknown'));
+
+              const batDeg = Math.round((Math.min(100, Math.max(0, pctInt)) / 100) * 360);
+              const batCol = isCharging ? '#2E5E2A' : (pctInt <= 20 ? '#DC2626' : '#4D7C5F');
+              const surplusPct = Math.min(100, Math.max(0, Math.round((surplus / maxW) * 100)));
+              const surplusDeg = Math.round((surplusPct / 100) * 360);
+              const surplusCol = surplus >= 1380 ? '#4D7C5F' : '#D97706';
+
+              const headlineState = isCharging
+                ? `CHARGING · ${chgKw.toFixed(1)} kW`
+                : (isUnlocked ? 'UNLOCKED' : 'LOCKED');
+
+              const stopEvt = 'onpointerdown="event.stopPropagation();" ontouchstart="event.stopPropagation();"';
+              const callSvc = (dom, svc, data, msg) => {
+                const d = JSON.stringify(data).replace(/"/g, "'");
+                const body = `(window.hass || document.querySelector('home-assistant').hass).callService('${dom}','${svc}',${d});`;
+                return msg ? `event.stopPropagation(); if (confirm('${msg}')) { ${body} }` : `event.stopPropagation(); ${body}`;
+              };
+
+              const statusRow = (icon, label, value, valCol, onclickCode) => `
+                <div ${onclickCode ? `role="button" tabindex="0" ${stopEvt} onclick="${onclickCode}"` : ''}
+                     class="${onclickCode ? 'my-status-row clickable' : 'my-status-row'}"
+                     style="display:flex;align-items:center;justify-content:space-between;padding:11px 8px;border-bottom:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));border-radius:10px;${onclickCode ? 'cursor:pointer;' : ''}">
+                  <span style="display:inline-flex;align-items:center;gap:12px;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">
+                    <ha-icon icon="${icon}" style="--mdc-icon-size:18px;color:var(--secondary-text-color, #57534E);"></ha-icon>
+                    ${label}
+                  </span>
+                  <span style="font-size:14px;font-weight:800;color:${valCol || 'var(--primary-text-color, #201E1D)'};">${value}</span>
+                </div>
+              `;
+
+              const chipBtn = (active, bgOn, colOn, label, icon, onclickCode) => `
+                <div role="button" tabindex="0" ${stopEvt} onclick="${onclickCode}"
+                     style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;user-select:none;border:1px solid ${active ? colOn + '33' : 'rgba(32,30,29,0.12)'};background:${active ? bgOn : 'var(--nl-surface, #FFFDF9)'};color:${active ? colOn : 'var(--primary-text-color, #201E1D)'};">
+                  ${icon ? `<ha-icon icon="${icon}" style="--mdc-icon-size:14px;"></ha-icon>` : ''}
+                  <span>${label}</span>
+                </div>
+              `;
+
+              return `
+                <style>
+                  @keyframes myGlow {
+                    0%, 100% { opacity: 0.35; transform: scale(0.97); }
+                    50% { opacity: 0.95; transform: scale(1.04); }
+                  }
+                  .my-grid {
+                    display: grid;
+                    grid-template-columns: 1.35fr 1fr;
+                    gap: 28px;
+                    align-items: center;
+                    width: 100%;
+                  }
+                  .my-status-row.clickable:hover {
+                    background: rgba(32, 30, 29, 0.04);
+                  }
+                  .my-bottom-strip {
+                    display: grid;
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                    gap: 0;
+                    margin-top: 20px;
+                    padding-top: 16px;
+                    border-top: 1px solid rgba(32, 30, 29, 0.10);
+                    width: 100%;
+                  }
+                  .my-metric {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    text-align: center;
+                    padding: 4px 10px;
+                    border-right: 1px solid rgba(32, 30, 29, 0.10);
+                  }
+                  .my-metric:last-child { border-right: none; }
+                  @media (prefers-reduced-motion: no-preference) {
+                    .my-pulse { animation: myGlow 1.8s ease-in-out infinite; }
+                  }
+                  @media (max-width: 900px) {
+                    .my-grid {
+                      grid-template-columns: 1fr;
+                      gap: 18px;
+                    }
+                    .my-bottom-strip {
+                      grid-template-columns: repeat(3, minmax(0, 1fr));
+                      row-gap: 14px;
+                    }
+                    .my-metric:nth-child(3n) { border-right: none; }
+                  }
+                  @media (max-width: 560px) {
+                    .my-bottom-strip {
+                      grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+                    .my-metric:nth-child(3n) { border-right: 1px solid rgba(32, 30, 29, 0.10); }
+                    .my-metric:nth-child(2n) { border-right: none; }
+                  }
+                </style>
+
+                <div style="width:100%;text-align:left;font-variant-numeric:tabular-nums;">
+                  <div class="my-grid">
+                    <!-- LEFT STAGE: Editorial Header + Photorealistic Stealth Grey Model Y + 2 Rings -->
+                    <div style="display:flex;flex-direction:column;gap:8px;min-width:0;">
+                      <div>
+                        <div style="font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${isCharging ? '#2E5E2A' : 'var(--secondary-text-color, #57534E)'};">
+                          TESLA MODEL Y · ${headlineState}
+                        </div>
+                        <div style="font-size:32px;font-weight:900;line-height:1.1;color:var(--primary-text-color);margin-top:2px;letter-spacing:-0.02em;">
+                          ${km !== null ? Math.round(km) + ' km range' : '— km range'}
+                        </div>
+                        <div style="display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;font-weight:700;color:var(--secondary-text-color, #57534E);">
+                          <span style="display:inline-flex;gap:3px;">
+                            <span style="width:12px;height:4px;border-radius:2px;background:#434952;"></span>
+                            <span style="width:12px;height:4px;border-radius:2px;background:#9A4A06;"></span>
+                            <span style="width:12px;height:4px;border-radius:2px;background:#2E5E2A;"></span>
+                          </span>
+                          <span>STEALTH GREY · DUAL MOTOR</span>
+                        </div>
+                      </div>
+
+                      <!-- Studio Model Y Photo with Live Charging / Sentry Overlays -->
+                      <div style="position:relative;width:100%;margin:4px 0;display:flex;align-items:center;justify-content:center;">
+                        ${isCharging ? '<div class="my-pulse" style="position:absolute;bottom:6%;left:12%;right:12%;height:22px;border-radius:50%;background:radial-gradient(ellipse, rgba(46,94,42,0.42) 0%, rgba(46,94,42,0) 72%);pointer-events:none;"></div>' : ''}
+                        <img src="/local/ev-placeholder.svg"
+                             alt="Stealth Grey Tesla Model Y"
+                             style="width:100%;max-width:600px;height:auto;display:block;border-radius:16px;-webkit-mask-image:radial-gradient(ellipse 92% 90% at 50% 52%, #000 72%, transparent 100%);mask-image:radial-gradient(ellipse 92% 90% at 50% 52%, #000 72%, transparent 100%);pointer-events:none;user-select:none;" />
+                        ${isCharging ? `
+                          <div class="my-pulse" style="position:absolute;left:13%;top:44%;width:14px;height:14px;border-radius:50%;background:#22C55E;box-shadow:0 0 12px #22C55E;border:2px solid #FFFFFF;pointer-events:none;"></div>
+                          <div style="position:absolute;left:6%;top:22%;background:#DCE8DC;color:#2E5E2A;border:1px solid rgba(46,94,42,0.25);padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:5px;">
+                            <ha-icon icon="mdi:flash" style="--mdc-icon-size:14px;"></ha-icon>
+                            <span>${chgKw.toFixed(1)} kW · ${Math.round(chgAmps)}A</span>
+                          </div>
+                        ` : ''}
+                        ${isSentryOn ? '<div class="my-pulse" style="position:absolute;left:60%;top:49%;width:10px;height:10px;border-radius:50%;background:#DC2626;box-shadow:0 0 10px #DC2626;border:1.5px solid #FFFFFF;pointer-events:none;"></div>' : ''}
+                      </div>
+
+                      <!-- 2 Editorial Radial Rings Below the Car (Battery & Solar Surplus) -->
+                      <div style="display:flex;align-items:center;justify-content:center;gap:42px;margin-top:4px;flex-wrap:wrap;">
+                        <!-- Battery Ring -->
+                        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                          <div style="width:94px;height:94px;border-radius:50%;background:conic-gradient(${batCol} ${batDeg}deg, rgba(32,30,29,0.12) ${batDeg}deg);display:grid;place-items:center;">
+                            <div style="width:82px;height:82px;border-radius:50%;background:var(--ha-card-background, #F2EEE6);display:grid;place-items:center;">
+                              <span style="font-size:24px;font-weight:800;color:var(--primary-text-color);">${pct !== null ? pctInt : '—'}<span style="font-size:13px;font-weight:700;color:var(--secondary-text-color, #57534E);">%</span></span>
+                            </div>
+                          </div>
+                          <div style="text-align:center;">
+                            <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Battery</div>
+                            <div style="font-size:12px;font-weight:600;color:var(--primary-text-color, #201E1D);">${km !== null ? Math.round(km) + ' km' : '—'}</div>
+                          </div>
+                        </div>
+
+                        <!-- Solar Surplus Ring -->
+                        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                          <div style="width:94px;height:94px;border-radius:50%;background:conic-gradient(${surplusCol} ${surplusDeg}deg, rgba(32,30,29,0.12) ${surplusDeg}deg);display:grid;place-items:center;">
+                            <div style="width:82px;height:82px;border-radius:50%;background:var(--ha-card-background, #F2EEE6);display:grid;place-items:center;">
+                              <span style="font-size:22px;font-weight:800;color:var(--primary-text-color);">${surplus >= 1000 ? (surplus / 1000).toFixed(1) : surplus}<span style="font-size:12px;font-weight:700;color:var(--secondary-text-color, #57534E);">${surplus >= 1000 ? 'kW' : 'W'}</span></span>
+                            </div>
+                          </div>
+                          <div style="text-align:center;">
+                            <div style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Solar Surplus</div>
+                            <div style="font-size:12px;font-weight:600;color:${surplus >= 1380 ? '#2E5E2A' : 'var(--secondary-text-color, #57534E)'};">${surplus >= 1380 ? 'Ready to charge' : 'Needs 1.4 kW'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: BMW-Style Status & Direct 1-Tap Controls -->
+                    <div style="display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;">
+                      <div style="display:flex;align-items:center;justify-content:space-between;padding:0 8px 6px 8px;">
+                        <span style="font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Status & Controls</span>
+                        <span style="font-size:11.5px;font-weight:600;color:var(--secondary-text-color, #57534E);">Tap any row</span>
+                      </div>
+
+                      ${statusRow(isUnlocked ? 'mdi:lock-open-variant' : 'mdi:lock', 'Locks', isUnlocked ? 'Unlocked' : 'Locked', isUnlocked ? '#9A4A06' : '#2E5E2A', callSvc('script','tesla_toggle_doors',{},'Toggle Door Locks on My EV?'))}
+                      ${statusRow('mdi:air-conditioner', 'Climate', isClimOn ? ('On · ' + (climTarget ? climTarget + '°C' : 'Active')) : 'Off', isClimOn ? '#1D4ED8' : 'var(--primary-text-color, #201E1D)', callSvc('script','tesla_toggle_climate',{}))}
+                      ${statusRow('mdi:car-door', 'Windows', isWinOpen ? 'Vented' : 'Closed', isWinOpen ? '#9A4A06' : 'var(--primary-text-color, #201E1D)', callSvc('script','tesla_toggle_windows',{},'Vent or close all windows?'))}
+
+                      <!-- Boot & Frunk dual action row -->
+                      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid var(--nl-border, rgba(32, 30, 29, 0.08));">
+                        <span style="display:inline-flex;align-items:center;gap:12px;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">
+                          <ha-icon icon="mdi:car-back" style="--mdc-icon-size:18px;color:var(--secondary-text-color, #57534E);"></ha-icon>
+                          Boot · Frunk
+                        </span>
+                        <div style="display:flex;gap:6px;">
+                          ${chipBtn(isBootOpen, 'var(--nl-cream-bg, #F5E6D3)', '#9A4A06', isBootOpen ? 'Boot Open' : 'Boot', null, callSvc('script','tesla_toggle_boot',{},'Open or close the Rear Boot?'))}
+                          ${chipBtn(isFrunkOpen, 'var(--nl-cream-bg, #F5E6D3)', '#9A4A06', isFrunkOpen ? 'Frunk Open' : 'Frunk', null, callSvc('cover','open_cover',{entity_id:'cover.my_ev_froot'},'Pop the Front Trunk (Frunk)?'))}
+                        </div>
+                      </div>
+
+                      ${statusRow('mdi:ev-plug-tesla', 'Charge Port', isPortOpen ? 'Open' : 'Closed', isPortOpen ? '#1D4ED8' : 'var(--primary-text-color, #201E1D)', callSvc('script','tesla_toggle_charge_port',{},'Open or close the Charge Port Door?'))}
+                      ${statusRow(isCharging ? 'mdi:battery-charging' : 'mdi:power-plug-off-outline', 'Charging', isCharging ? (chgKw.toFixed(1) + ' kW · Tap Stop') : (isPlugged ? 'Plugged In · Tap Start' : 'Not plugged in'), isCharging ? '#2E5E2A' : (isPlugged ? '#1D4ED8' : 'var(--secondary-text-color, #57534E)'), callSvc('switch','toggle',{entity_id:'switch.my_ev_charge'},'Start or stop manual charging now?'))}
+                      ${statusRow(isGarageOpen ? 'mdi:garage-open' : 'mdi:garage', 'Garage Door', isGarageOpen ? 'Open' : 'Closed', isGarageOpen ? '#B91C1C' : '#2E5E2A', callSvc('cover','toggle',{entity_id:'cover.garage_door'},'Toggle the Garage Roller Door?'))}
+                      ${statusRow('mdi:map-marker-outline', 'Location', locText, loc === 'home' ? '#2E5E2A' : '#9A4A06', null)}
+
+                      <!-- Quick Sentry / Defrost / Max Amps Footer -->
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 6px 2px 6px;flex-wrap:wrap;">
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          ${chipBtn(isSentryOn, '#F7DEDE', '#B91C1C', 'Sentry ' + (isSentryOn ? 'On' : 'Off'), 'mdi:shield-car', callSvc('switch','toggle',{entity_id:'switch.my_ev_sentry_mode'}))}
+                          ${chipBtn(isDefrostOn, 'var(--nl-cream-bg, #F5E6D3)', '#9A4A06', 'Defrost', 'mdi:car-defrost-front', callSvc('switch','toggle',{entity_id:'switch.my_ev_defrost'}))}
+                        </div>
+                        <div style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--secondary-text-color, #57534E);">
+                          <span>Cap</span>
+                          <div role="button" tabindex="0" ${stopEvt}
+                               onclick="event.stopPropagation(); const nv = Math.max(6, ${maxAmps} - 1); (window.hass || document.querySelector('home-assistant').hass).callService('input_number','set_value',{entity_id:'input_number.tesla_max_solar_amps',value:nv});"
+                               style="width:24px;height:24px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.14);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--primary-text-color, #201E1D);">-</div>
+                          <span style="min-width:28px;text-align:center;color:var(--primary-text-color, #201E1D);">${maxAmps}A</span>
+                          <div role="button" tabindex="0" ${stopEvt}
+                               onclick="event.stopPropagation(); const nv = Math.min(10, ${maxAmps} + 1); (window.hass || document.querySelector('home-assistant').hass).callService('input_number','set_value',{entity_id:'input_number.tesla_max_solar_amps',value:nv});"
+                               style="width:24px;height:24px;border-radius:50%;background:var(--nl-surface, #FFFDF9);border:1px solid rgba(32,30,29,0.14);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--primary-text-color, #201E1D);">+</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- BOTTOM EDITORIAL METRIC & CHARGING MODE STRIP -->
+                  <div class="my-bottom-strip">
+                    <div class="my-metric">
+                      <span style="font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Charge Target</span>
+                      <span style="font-size:22px;font-weight:800;color:var(--primary-text-color);margin-top:2px;">${Math.round(limit)}<span style="font-size:13px;font-weight:600;color:var(--secondary-text-color, #57534E);">%</span></span>
+                    </div>
+                    <div class="my-metric">
+                      <span style="font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Cabin</span>
+                      <span style="font-size:22px;font-weight:800;color:var(--primary-text-color);margin-top:2px;">${inTemp !== null ? Math.round(inTemp) : '—'}<span style="font-size:13px;font-weight:600;color:var(--secondary-text-color, #57534E);">°C</span></span>
+                    </div>
+                    <div class="my-metric">
+                      <span style="font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Outside</span>
+                      <span style="font-size:22px;font-weight:800;color:var(--primary-text-color);margin-top:2px;">${outTemp !== null ? Math.round(outTemp) : '—'}<span style="font-size:13px;font-weight:600;color:var(--secondary-text-color, #57534E);">°C</span></span>
+                    </div>
+                    <div class="my-metric">
+                      <span style="font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Last Added</span>
+                      <span style="font-size:22px;font-weight:800;color:var(--primary-text-color);margin-top:2px;">${energyVal.toFixed(1)}<span style="font-size:13px;font-weight:600;color:var(--secondary-text-color, #57534E);"> kWh · $${cost8c}</span></span>
+                    </div>
+                    <div role="button" tabindex="0" ${stopEvt}
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('input_boolean','toggle',{entity_id:'input_boolean.tesla_night_charge_super_off_peak'});"
+                         class="my-metric" style="cursor:pointer;">
+                      <span style="font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">8¢ Night (12–6)</span>
+                      <span style="font-size:20px;font-weight:900;color:${isNightMode ? '#9A4A06' : 'var(--secondary-text-color, #57534E)'};margin-top:3px;">${isNightMode ? 'Armed' : 'Off'}</span>
+                    </div>
+                    <div role="button" tabindex="0" ${stopEvt}
+                         onclick="event.stopPropagation(); (window.hass || document.querySelector('home-assistant').hass).callService('input_boolean','toggle',{entity_id:'input_boolean.tesla_solar_excess_charging'});"
+                         class="my-metric" style="cursor:pointer;">
+                      <span style="font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--secondary-text-color, #57534E);">Solar Excess</span>
+                      <span style="font-size:20px;font-weight:900;color:${isSolarMode ? '#2E5E2A' : 'var(--secondary-text-color, #57534E)'};margin-top:3px;">${isSolarMode ? 'Active' : 'Off'}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            ]]]

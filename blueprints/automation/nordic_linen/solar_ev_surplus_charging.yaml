@@ -1,0 +1,136 @@
+blueprint:
+  name: "Nordic Linen: Solar Surplus EV Charging (Zero Grid Import)"
+  description: >
+    Charges your EV strictly from excess solar export once your home battery
+    reaches a minimum reserve SoC, dynamically adjusting amps (6A–16A) and
+    pausing immediately if grid import rises or surplus drops.
+  domain: automation
+  input:
+    enable_switch:
+      name: Solar Surplus EV Mode Toggle
+      selector:
+        entity:
+          domain: input_boolean
+    solar_surplus_watts:
+      name: Solar Surplus Power Sensor (W)
+      selector:
+        entity:
+          domain: sensor
+    grid_import_kw:
+      name: Grid Import Power Sensor (kW)
+      selector:
+        entity:
+          domain: sensor
+    battery_soc:
+      name: Home Battery SoC Sensor (%)
+      selector:
+        entity:
+          domain: sensor
+          device_class: battery
+    min_battery_soc:
+      name: Minimum Home Battery SoC Before EV Charging (%)
+      default: 95
+      selector:
+        number:
+          min: 20
+          max: 100
+          unit_of_measurement: "%"
+    ev_charge_switch:
+      name: EV Charge Switch
+      selector:
+        entity:
+          domain: switch
+    ev_cable_sensor:
+      name: EV Cable Connected Sensor
+      selector:
+        entity:
+          domain: binary_sensor
+    ev_charge_current:
+      name: EV Charge Current Entity (A)
+      selector:
+        entity:
+          domain: number
+    min_amps:
+      name: Minimum Charge Amps
+      default: 6
+      selector:
+        number:
+          min: 5
+          max: 10
+          unit_of_measurement: "A"
+    max_amps:
+      name: Maximum Charge Amps
+      default: 16
+      selector:
+        number:
+          min: 10
+          max: 32
+          unit_of_measurement: "A"
+
+mode: single
+
+variables:
+  surplus_ent: !input solar_surplus_watts
+  import_ent: !input grid_import_kw
+  soc_ent: !input battery_soc
+  min_soc: !input min_battery_soc
+  min_a: !input min_amps
+  max_a: !input max_amps
+  charge_sw: !input ev_charge_switch
+  amp_ent: !input ev_charge_current
+
+trigger:
+  - platform: time_pattern
+    minutes: "/2"
+  - platform: numeric_state
+    entity_id: !input grid_import_kw
+    above: 0.25
+    for:
+      seconds: 45
+
+condition:
+  - condition: state
+    entity_id: !input enable_switch
+    state: "on"
+  - condition: state
+    entity_id: !input ev_cable_sensor
+    state: "on"
+
+action:
+  - variables:
+      surplus_w: "{{ states(surplus_ent) | float(0) }}"
+      grid_imp: "{{ states(import_ent) | float(0) }}"
+      soc_val: "{{ states(soc_ent) | float(0) }}"
+      ideal_amps: "{{ ([min_a, ([max_a, (surplus_w / 230) | int] | min)] | max) if surplus_w >= (min_a * 230) else 0 }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ ideal_amps == 0 or grid_imp > 0.25 or soc_val < (min_soc - 3) }}"
+          - condition: state
+            entity_id: !input ev_charge_switch
+            state: "on"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: !input ev_charge_switch
+      - conditions:
+          - condition: template
+            value_template: "{{ ideal_amps >= min_a and grid_imp <= 0.2 and soc_val >= min_soc }}"
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ (states(amp_ent) | int(0)) != (ideal_amps | int) }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: !input ev_charge_current
+                data:
+                  value: "{{ ideal_amps | int }}"
+          - if:
+              - condition: state
+                entity_id: !input ev_charge_switch
+                state: "off"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: !input ev_charge_switch

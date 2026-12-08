@@ -1,0 +1,75 @@
+# ==============================================================================
+# Nordic Linen — Theme Switcher Package (Auto / Day / Night)
+# ==============================================================================
+# Drop this file into `/config/packages/theme_switcher.yaml` and ensure your
+# `configuration.yaml` has:
+#
+#   homeassistant:
+#     packages: !include_dir_named packages
+#
+# Provides `input_select.tablet_theme`, `script.cycle_tablet_theme`, and an
+# automatic sunrise/sunset switcher that keeps both light and dark frontend
+# theme slots synchronized across every phone, desktop, and wall tablet.
+# ==============================================================================
+
+input_select:
+  tablet_theme:
+    name: Tablet Theme
+    options:
+      - nordic-linen
+      - nordic-linen-light
+      - nordic-linen-dark
+    initial: nordic-linen
+    icon: mdi:theme-light-dark
+
+script:
+  cycle_tablet_theme:
+    alias: Cycle Tablet Theme
+    description: Cycle Nordic Linen theme mode between Auto (Day/Night), Day (Light), and Night (Dark)
+    mode: single
+    icon: mdi:theme-light-dark
+    sequence:
+      - action: input_select.select_next
+        target:
+          entity_id: input_select.tablet_theme
+
+automation:
+  - id: nordic_linen_theme_switcher
+    alias: Nordic Linen — Theme Switcher
+    description: >
+      Applies Nordic Linen Day/Night across all devices. In Auto mode
+      ('nordic-linen'), switches automatically on sunrise/sunset and sets both
+      light and dark backend slots so every device stays in sync regardless of
+      OS dark mode.
+    mode: restart
+    trigger:
+      - platform: state
+        entity_id: input_select.tablet_theme
+      - platform: state
+        entity_id: sun.sun
+        to:
+          - above_horizon
+          - below_horizon
+      - platform: homeassistant
+        event: start
+    action:
+      - variables:
+          selected: "{{ states('input_select.tablet_theme') }}"
+          resolved_theme: >-
+            {% if selected == 'nordic-linen-dark' %}
+              nordic-linen-dark
+            {% elif selected == 'nordic-linen-light' %}
+              nordic-linen-light
+            {% elif is_state('sun.sun', 'below_horizon') %}
+              nordic-linen-dark
+            {% else %}
+              nordic-linen-light
+            {% endif %}
+      - action: frontend.set_theme
+        data:
+          name: "{{ resolved_theme }}"
+          mode: light
+      - action: frontend.set_theme
+        data:
+          name: "{{ resolved_theme }}"
+          mode: dark
